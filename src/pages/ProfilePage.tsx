@@ -1,4 +1,6 @@
+import { ChevronRight, Folder } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import { Link } from 'react-router-dom'
 import FollowStats from '../components/FollowStats'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
@@ -65,6 +67,15 @@ export default function ProfilePage() {
       </div>
 
       <FollowStats username={profile.username} counts={counts} />
+
+      <Link
+        to="/collections"
+        className="flex items-center gap-3 rounded-md border border-line px-3 py-2"
+      >
+        <Folder size={20} className="text-muted" aria-hidden />
+        <span className="flex-1 font-medium">{strings.collections.open}</span>
+        <ChevronRight size={18} className="text-muted" aria-hidden />
+      </Link>
 
       <div>
         <div className="flex items-center justify-between">

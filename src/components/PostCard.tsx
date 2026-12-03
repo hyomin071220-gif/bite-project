@@ -11,14 +11,12 @@ const MAX_PHOTO_VH = 55 // photo is never taller than this share of the screen
 
 type Props = {
   post: FeedPost
-  saved: boolean
-  saving: boolean
-  saveFailed: boolean
-  onToggleSave: () => void
+  saved: boolean // filled bookmark: the place is in at least one of my collections
+  onBookmark: () => void // opens the save sheet
 }
 
 // Feed post: author row -> photo -> place row -> caption/rating -> actions.
-export default function PostCard({ post, saved, saving, saveFailed, onToggleSave }: Props) {
+export default function PostCard({ post, saved, onBookmark }: Props) {
   const t = strings.feed
   const { author, restaurant } = post
   // Shape comes from the loaded photo itself (portrait until it has loaded).
@@ -120,11 +118,10 @@ export default function PostCard({ post, saved, saving, saveFailed, onToggleSave
         </Link>
         <button
           type="button"
-          onClick={onToggleSave}
-          disabled={saving}
-          aria-label={saved ? t.unbookmark : t.bookmark}
-          aria-pressed={saved}
-          className="ml-auto disabled:opacity-60"
+          onClick={onBookmark}
+          aria-label={saved ? t.bookmarkSaved : t.bookmark}
+          aria-haspopup="dialog"
+          className="ml-auto"
         >
           <Bookmark size={24} className={saved ? 'fill-fg' : ''} aria-hidden />
         </button>
@@ -143,11 +140,6 @@ export default function PostCard({ post, saved, saving, saveFailed, onToggleSave
       {like.failed && (
         <p role="alert" className="mt-2 text-sm text-muted">
           {t.likeError}
-        </p>
-      )}
-      {saveFailed && (
-        <p role="alert" className="mt-2 text-sm text-muted">
-          {t.saveError}
         </p>
       )}
     </article>

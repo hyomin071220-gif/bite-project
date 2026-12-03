@@ -50,3 +50,48 @@ export async function unsavePlace(userId: string, restaurantId: string): Promise
     .eq('restaurant_id', restaurantId)
   if (error) throw error
 }
+
+// Ids of my collections that hold this place.
+export async function fetchPlaceCollectionIds(
+  userId: string,
+  restaurantId: string,
+): Promise<Set<string>> {
+  const { data, error } = await supabase
+    .from('saved_places')
+    .select('collection_id')
+    .eq('user_id', userId)
+    .eq('restaurant_id', restaurantId)
+  if (error) throw error
+  return new Set((data ?? []).map((r) => r.collection_id as string))
+}
+
+// Put a place into one of my collections. Adding twice is treated as success.
+export async function addPlaceToCollection(
+  userId: string,
+  restaurantId: string,
+  collectionId: string,
+  sourcePostId: string | null,
+): Promise<void> {
+  const { error } = await supabase.from('saved_places').insert({
+    user_id: userId,
+    restaurant_id: restaurantId,
+    collection_id: collectionId,
+    source_post_id: sourcePostId,
+  })
+  if (error && error.code !== UNIQUE_VIOLATION) throw error
+}
+
+// Take a place out of one of my collections (other collections keep it).
+export async function removePlaceFromCollection(
+  userId: string,
+  restaurantId: string,
+  collectionId: string,
+): Promise<void> {
+  const { error } = await supabase
+    .from('saved_places')
+    .delete()
+    .eq('user_id', userId)
+    .eq('restaurant_id', restaurantId)
+    .eq('collection_id', collectionId)
+  if (error) throw error
+}
