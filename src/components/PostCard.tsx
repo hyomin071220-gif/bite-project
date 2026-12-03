@@ -1,5 +1,6 @@
 import { Bookmark, ImageOff, MapPin, MessageCircle, Heart, Star, Users } from 'lucide-react'
 import { useState } from 'react'
+import { Link } from 'react-router-dom'
 import { strings } from '../constants/strings'
 import { aspectOf, photoFrameStyle, type PhotoAspect } from '../lib/photoAspect'
 import { timeAgo } from '../lib/timeAgo'
@@ -26,22 +27,28 @@ export default function PostCard({ post, saved, saving, saveFailed, onToggleSave
     <article className="mx-auto max-w-md border-b border-line pb-5">
       {/* 1) Author */}
       <div className="flex items-center gap-2 py-3">
-        {author.avatar_url ? (
-          <img
-            src={author.avatar_url}
-            alt=""
-            className="h-8 w-8 rounded-full object-cover"
-            loading="lazy"
-          />
-        ) : (
-          <span
-            className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-sm font-medium uppercase"
-            aria-hidden
-          >
-            {author.username.charAt(0)}
-          </span>
-        )}
-        <span className="font-medium">{author.username}</span>
+        <Link
+          to={`/u/${author.username}`}
+          aria-label={strings.follow.openProfile(author.username)}
+          className="flex min-w-0 items-center gap-2"
+        >
+          {author.avatar_url ? (
+            <img
+              src={author.avatar_url}
+              alt=""
+              className="h-8 w-8 rounded-full object-cover"
+              loading="lazy"
+            />
+          ) : (
+            <span
+              className="flex h-8 w-8 items-center justify-center rounded-full border border-line text-sm font-medium uppercase"
+              aria-hidden
+            >
+              {author.username.charAt(0)}
+            </span>
+          )}
+          <span className="truncate font-medium">{author.username}</span>
+        </Link>
         <span className="text-sm text-muted">· {timeAgo(post.created_at)}</span>
         {post.audience === 'followers' && (
           <Users size={14} className="ml-auto text-muted" aria-label={t.followersOnly} />

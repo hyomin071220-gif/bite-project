@@ -1,6 +1,8 @@
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
+import FollowStats from '../components/FollowStats'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
+import { fetchFollowCounts, type FollowCounts } from '../lib/follows'
 import { supabase } from '../lib/supabaseClient'
 
 const BIO_MAX = 160
@@ -11,6 +13,15 @@ export default function ProfilePage() {
   const [bio, setBio] = useState('')
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
+  const [counts, setCounts] = useState<FollowCounts | null>(null)
+
+  const profileId = profile?.id
+  useEffect(() => {
+    if (!profileId) return
+    fetchFollowCounts(profileId)
+      .then(setCounts)
+      .catch(() => setCounts(null)) // counts show "–" if they fail to load
+  }, [profileId])
 
   if (!profile) return null
 
@@ -52,6 +63,8 @@ export default function ProfilePage() {
           {strings.auth.logout}
         </button>
       </div>
+
+      <FollowStats username={profile.username} counts={counts} />
 
       <div>
         <div className="flex items-center justify-between">

@@ -6,10 +6,12 @@ import { useAuth } from './hooks/useAuth'
 import { supabase } from './lib/supabaseClient'
 import AuthPage from './pages/AuthPage'
 import FeedPage from './pages/FeedPage'
+import FollowListPage from './pages/FollowListPage'
 import MapPage from './pages/MapPage'
 import PostPage from './pages/PostPage'
 import ProfilePage from './pages/ProfilePage'
 import SearchPage from './pages/SearchPage'
+import UserProfilePage from './pages/UserProfilePage'
 
 export default function App() {
   const { session, loading, profileError, reloadProfile } = useAuth()
@@ -44,6 +46,9 @@ export default function App() {
         <Route path="/post" element={<PostPage />} />
         <Route path="/profile" element={<ProfilePage />} />
         <Route path="/search" element={<SearchPage />} />
+        <Route path="/u/:username" element={<UserProfilePage />} />
+        <Route path="/u/:username/followers" element={<FollowListPage kind="followers" />} />
+        <Route path="/u/:username/following" element={<FollowListPage kind="following" />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
