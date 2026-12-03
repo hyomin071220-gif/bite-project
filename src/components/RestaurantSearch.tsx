@@ -9,10 +9,11 @@ type Props = {
   // Called when a result is tapped. Without it, results are not clickable.
   onSelect?: (restaurant: Restaurant) => void
   autoFocus?: boolean
+  compact?: boolean // no hint text, short scrollable result list (Post page)
 }
 
 // Search box + live results. Reused by the Search page and the Post page.
-export default function RestaurantSearch({ onSelect, autoFocus }: Props) {
+export default function RestaurantSearch({ onSelect, autoFocus, compact = false }: Props) {
   const { restaurants, loading, error, retry } = useRestaurants()
   const [query, setQuery] = useState('')
   const t = strings.search
@@ -22,7 +23,11 @@ export default function RestaurantSearch({ onSelect, autoFocus }: Props) {
 
   return (
     <div>
-      <label className="flex items-center gap-2 rounded-md border border-line px-3 py-2 focus-within:border-fg">
+      <label
+        className={`flex items-center gap-2 border border-line px-3 py-2 focus-within:border-fg ${
+          compact ? 'rounded-full px-4' : 'rounded-md'
+        }`}
+      >
         <Search size={18} className="text-muted" aria-hidden />
         <input
           type="search"
@@ -35,7 +40,7 @@ export default function RestaurantSearch({ onSelect, autoFocus }: Props) {
         />
       </label>
 
-      <div className="mt-3">
+      <div className={compact ? 'max-h-60 overflow-y-auto' : 'mt-3'}>
         {loading && <p className="py-4 text-sm text-muted">{strings.common.loading}</p>}
 
         {!loading && error && (
@@ -51,7 +56,7 @@ export default function RestaurantSearch({ onSelect, autoFocus }: Props) {
           </div>
         )}
 
-        {!loading && !error && !hasQuery && (
+        {!loading && !error && !hasQuery && !compact && (
           <p className="py-4 text-sm text-muted">{t.hint}</p>
         )}
 

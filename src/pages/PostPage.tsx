@@ -1,5 +1,6 @@
-import { Check, ImagePlus, MapPin, Star } from 'lucide-react'
-import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { ArrowLeft, Check, MapPin, Star, X } from 'lucide-react'
+import { useEffect, useState } from 'react'
+import CameraCapture from '../components/CameraCapture'
 import RestaurantSearch from '../components/RestaurantSearch'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
@@ -17,11 +18,11 @@ function isNetworkError(error: unknown): boolean {
   return m.includes('failed to fetch') || m.includes('network')
 }
 
-// Single-screen post creation: photo -> place -> caption/rating -> audience -> publish.
+// Two-step post creation (camera first):
+// 1) camera viewfinder or gallery -> 2) preview + place, rating, one-line caption, audience -> publish.
 export default function PostPage() {
   const { session } = useAuth()
   const t = strings.post
-  const fileInput = useRef<HTMLInputElement>(null)
 
   const [image, setImage] = useState<Blob | null>(null) // compressed JPEG
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
@@ -43,10 +44,8 @@ export default function PostPage() {
   const busy = status === 'compressing' || status === 'uploading' || status === 'saving'
   const canPublish = Boolean(image && place && session) && !busy
 
-  async function handleFile(e: ChangeEvent<HTMLInputElement>) {
-    const file = e.target.files?.[0]
-    e.target.value = '' // allow picking the same file again
-    if (!file) return
+  // Same validation + compression for camera shots and gallery picks.
+  async function handleFile(file: File) {
     setError(null)
 
     const check = checkImageFile(file)
@@ -95,6 +94,15 @@ export default function PostPage() {
     }
   }
 
+  // Back to the camera. Place, rating and caption are kept.
+  function retake() {
+    if (busy) return
+    setImage(null)
+    setPreviewUrl(null)
+    setError(null)
+    setPublishFailed(false)
+  }
+
   function reset() {
     setImage(null)
     setPreviewUrl(null)
@@ -123,115 +131,76 @@ export default function PostPage() {
     )
   }
 
+  // Step 1: camera
+  if (!image || !previewUrl) {
+    return (
+      <section>
+        <h1 className="mb-4 text-center text-lg font-semibold">{strings.pages.postTitle}</h1>
+        <CameraCapture
+          onFile={(file) => void handleFile(file)}
+          busy={status === 'compressing'}
+          busyLabel={t.steps.compressing}
+        />
+        {error && (
+          <p className="mt-4 text-center text-sm" role="alert">
+            {error}
+          </p>
+        )}
+      </section>
+    )
+  }
+
+  // Step 2: preview + quick details
   return (
     <section>
-      <h1 className="text-xl font-semibold">{strings.pages.postTitle}</h1>
-
-      {/* Photo */}
-      <div className="mt-4">
-        <input
-          ref={fileInput}
-          type="file"
-          accept="image/jpeg,image/png,image/webp"
-          onChange={(e) => void handleFile(e)}
-          className="hidden"
+      <div className="relative">
+        <img
+          src={previewUrl}
+          alt={t.photoPreviewAlt}
+          className="aspect-[3/4] w-full rounded-2xl object-cover"
         />
-        {previewUrl ? (
-          <div>
-            <img
-              src={previewUrl}
-              alt={t.photoPreviewAlt}
-              className="aspect-square w-full rounded-md object-cover"
-            />
-            <button
-              type="button"
-              onClick={() => fileInput.current?.click()}
-              disabled={busy}
-              className="mt-2 text-sm text-muted underline"
-            >
-              {t.changePhoto}
-            </button>
-          </div>
-        ) : (
-          <button
-            type="button"
-            onClick={() => fileInput.current?.click()}
-            disabled={busy}
-            className="flex aspect-square w-full flex-col items-center justify-center gap-2 rounded-md border border-dashed border-line text-muted"
-          >
-            <ImagePlus size={32} aria-hidden />
-            <span className="font-medium text-fg">
-              {status === 'compressing' ? t.steps.compressing : t.choosePhoto}
-            </span>
-            <span className="text-sm">{t.photoHint}</span>
-          </button>
-        )}
-      </div>
-
-      {/* Place */}
-      <div className="mt-6">
-        <h2 className="mb-2 text-sm font-medium">{t.place}</h2>
-        {place ? (
-          <div className="flex items-center justify-between gap-3 rounded-md border border-line px-3 py-2">
-            <div className="flex min-w-0 items-center gap-2">
-              <MapPin size={18} className="shrink-0 text-muted" aria-hidden />
-              <p className="truncate font-medium">
-                {place.name}
-                {place.branch_name && (
-                  <span className="font-normal text-muted"> · {place.branch_name}</span>
-                )}
-              </p>
-            </div>
-            <button
-              type="button"
-              onClick={() => setPlace(null)}
-              disabled={busy}
-              className="shrink-0 text-sm text-muted underline"
-            >
-              {t.changePlace}
-            </button>
-          </div>
-        ) : (
-          <RestaurantSearch onSelect={setPlace} />
-        )}
-      </div>
-
-      {/* Caption */}
-      <div className="mt-6">
-        <label htmlFor="caption" className="mb-2 block text-sm font-medium">
-          {t.caption}
-        </label>
-        <textarea
-          id="caption"
-          value={caption}
-          onChange={(e) => setCaption(e.target.value)}
-          maxLength={MAX_CAPTION_LENGTH}
-          rows={3}
-          placeholder={t.captionPlaceholder}
+        <button
+          type="button"
+          onClick={retake}
           disabled={busy}
-          className="w-full resize-none rounded-md border border-line px-3 py-2 outline-none focus:border-fg"
-        />
-        <p className="text-right text-xs text-muted">
-          {caption.length}/{MAX_CAPTION_LENGTH}
-        </p>
+          className="absolute left-3 top-3 flex items-center gap-1 rounded-full bg-black/60 px-3 py-1.5 text-sm font-medium text-white disabled:opacity-40"
+        >
+          <ArrowLeft size={16} aria-hidden />
+          {t.retake}
+        </button>
       </div>
 
-      {/* Rating: tap a star to set, tap the same star again to clear */}
-      <div className="mt-4">
-        <div className="mb-2 flex items-center justify-between">
-          <h2 className="text-sm font-medium">{t.rating}</h2>
-          {rating !== null && (
-            <button
-              type="button"
-              onClick={() => setRating(null)}
-              disabled={busy}
-              className="text-sm text-muted underline"
-            >
-              {t.clearRating}
-            </button>
+      <div className="mt-3 space-y-4 rounded-2xl border border-line bg-bg p-4">
+        {/* 1) Place: inline search */}
+        <div>
+          {place ? (
+            <div className="flex items-center justify-between gap-3 rounded-full border border-fg px-4 py-2">
+              <div className="flex min-w-0 items-center gap-2">
+                <MapPin size={18} className="shrink-0" aria-hidden />
+                <p className="truncate font-medium">
+                  {place.name}
+                  {place.branch_name && (
+                    <span className="font-normal text-muted"> · {place.branch_name}</span>
+                  )}
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => setPlace(null)}
+                disabled={busy}
+                aria-label={t.changePlace}
+                className="shrink-0 text-muted"
+              >
+                <X size={18} aria-hidden />
+              </button>
+            </div>
+          ) : (
+            <RestaurantSearch onSelect={setPlace} compact />
           )}
         </div>
-        <div className="flex gap-1">
+
+        {/* 2) Rating: big stars, tap the same star again to clear */}
+        <div className="flex justify-center gap-1" role="group" aria-label={t.rating}>
           {[1, 2, 3, 4, 5].map((n) => (
             <button
               key={n}
@@ -240,22 +209,32 @@ export default function PostPage() {
               disabled={busy}
               aria-label={t.ratingStar(n)}
               aria-pressed={rating !== null && n <= rating}
-              className="p-1"
+              className="p-1.5 transition active:scale-90"
             >
               <Star
-                size={28}
+                size={40}
+                strokeWidth={1.5}
                 className={rating !== null && n <= rating ? 'fill-fg text-fg' : 'text-line'}
                 aria-hidden
               />
             </button>
           ))}
         </div>
-      </div>
 
-      {/* Audience */}
-      <div className="mt-6">
-        <h2 className="mb-2 text-sm font-medium">{t.audience}</h2>
-        <div className="grid grid-cols-2 gap-2">
+        {/* 3) One-line caption */}
+        <input
+          type="text"
+          value={caption}
+          onChange={(e) => setCaption(e.target.value)}
+          maxLength={MAX_CAPTION_LENGTH}
+          placeholder={t.captionPlaceholder}
+          aria-label={t.caption}
+          disabled={busy}
+          className="w-full rounded-full border border-line px-4 py-2.5 outline-none focus:border-fg"
+        />
+
+        {/* 4) Audience pills + publish */}
+        <div className="flex gap-2" role="group" aria-label={t.audience}>
           {(['public', 'followers'] as const).map((value) => (
             <button
               key={value}
@@ -263,32 +242,27 @@ export default function PostPage() {
               onClick={() => setAudience(value)}
               disabled={busy}
               aria-pressed={audience === value}
-              className={`rounded-md border px-3 py-2 ${
-                audience === value ? 'border-fg bg-fg text-bg' : 'border-line'
+              className={`rounded-full border px-4 py-1.5 text-sm ${
+                audience === value ? 'border-fg bg-fg text-bg' : 'border-line text-muted'
               }`}
             >
               {value === 'public' ? t.audiencePublic : t.audienceFollowers}
             </button>
           ))}
         </div>
-      </div>
 
-      {/* Status, error, publish / retry */}
-      <div className="mt-8">
         {error && (
-          <p className="mb-3 text-sm" role="alert">
+          <p className="text-sm" role="alert">
             {error}
           </p>
         )}
-        {!image || !place ? (
-          <p className="mb-3 text-sm text-muted">{t.needPhotoAndPlace}</p>
-        ) : null}
+        {!place && <p className="text-sm text-muted">{t.needPlace}</p>}
         <button
           type="button"
           onClick={() => void handlePublish()}
           disabled={!canPublish}
           aria-live="polite"
-          className="w-full rounded-md bg-fg py-3 font-medium text-bg disabled:opacity-40"
+          className="w-full rounded-full bg-fg py-3 font-medium text-bg disabled:opacity-40"
         >
           {busy && status !== 'compressing'
             ? t.steps[status as PublishStep]
