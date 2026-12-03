@@ -20,3 +20,17 @@ export type Restaurant = {
   longitude: number
   cuisine: string | null
 }
+
+// One post as shown in the feed (post + author + place + signed photo URL).
+export type FeedPost = {
+  id: string
+  user_id: string
+  caption: string | null
+  rating: number | null
+  audience: Audience
+  created_at: string
+  image_path: string
+  image_url: string | null // short-lived signed URL; null if signing failed
+  author: { username: string; avatar_url: string | null }
+  restaurant: { id: string; name: string; branch_name: string | null }
+}

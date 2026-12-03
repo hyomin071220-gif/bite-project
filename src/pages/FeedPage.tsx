@@ -1,8 +1,33 @@
-import { Search } from 'lucide-react'
+import { Search, UserPlus } from 'lucide-react'
+import { useEffect, useRef } from 'react'
 import { Link } from 'react-router-dom'
+import PostCard from '../components/PostCard'
 import { strings } from '../constants/strings'
+import { useAuth } from '../hooks/useAuth'
+import { useFeed } from '../hooks/useFeed'
 
 export default function FeedPage() {
+  const { session } = useAuth()
+  const t = strings.feed
+  const { posts, hasMore, loading, loadingMore, error, moreError, loadMore, refresh } = useFeed(
+    session?.user.id,
+  )
+
+  // Load the next 10 when the bottom marker scrolls into view.
+  const sentinel = useRef<HTMLDivElement>(null)
+  useEffect(() => {
+    const el = sentinel.current
+    if (!el || !hasMore || moreError) return
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting) void loadMore()
+      },
+      { rootMargin: '400px' },
+    )
+    observer.observe(el)
+    return () => observer.disconnect()
+  }, [hasMore, moreError, loadMore, posts.length])
+
   return (
     <section>
       <div className="flex items-center justify-between">
@@ -11,7 +36,62 @@ export default function FeedPage() {
           <Search size={22} />
         </Link>
       </div>
-      <p className="mt-2 text-muted">{strings.pages.comingSoon}</p>
+
+      {loading && <p className="py-10 text-center text-muted">{strings.common.loading}</p>}
+
+      {!loading && error && (
+        <div className="py-10 text-center">
+          <p className="text-muted">{t.loadError}</p>
+          <button
+            type="button"
+            onClick={() => void refresh()}
+            className="mt-3 rounded-md border border-line px-4 py-2"
+          >
+            {strings.common.retry}
+          </button>
+        </div>
+      )}
+
+      {!loading && !error && posts.length === 0 && (
+        <div className="py-12 text-center">
+          <UserPlus size={32} className="mx-auto text-muted" aria-hidden />
+          <p className="mt-3 font-medium">{t.emptyTitle}</p>
+          <p className="mt-1 text-sm text-muted">{t.emptyBody}</p>
+          <Link
+            to="/search"
+            className="mt-5 inline-block rounded-full bg-fg px-5 py-2.5 font-medium text-bg"
+          >
+            {t.findPeople}
+          </Link>
+        </div>
+      )}
+
+      {!loading && !error && posts.length > 0 && (
+        <>
+          <div>
+            {posts.map((post) => (
+              <PostCard key={post.id} post={post} />
+            ))}
+          </div>
+
+          <div ref={sentinel} className="py-6 text-center text-sm text-muted">
+            {loadingMore && strings.common.loading}
+            {moreError && (
+              <>
+                <p>{t.loadMoreError}</p>
+                <button
+                  type="button"
+                  onClick={() => void loadMore()}
+                  className="mt-2 rounded-md border border-line px-3 py-1 text-fg"
+                >
+                  {strings.common.retry}
+                </button>
+              </>
+            )}
+            {!hasMore && t.end}
+          </div>
+        </>
+      )}
     </section>
   )
 }
