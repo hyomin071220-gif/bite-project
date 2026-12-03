@@ -7,6 +7,8 @@ export type Profile = {
   created_at: string
 }
 
+export type Audience = 'public' | 'followers'
+
 export type Restaurant = {
   id: string
   name: string
