@@ -61,3 +61,28 @@ export async function compressImage(
   if (blob.size > MAX_OUTPUT_BYTES) throw new Error('Image still too large after compression')
   return { blob, aspect: finalAspect }
 }
+
+const AVATAR_SIDE = 400 // avatars are square, 400 x 400
+export const MAX_AVATAR_BYTES = 1024 * 1024 // same as the avatars bucket limit
+
+// Center-crop to a square, resize to AVATAR_SIDE, encode as JPEG.
+export async function compressAvatar(file: File): Promise<Blob> {
+  const bitmap = await loadBitmap(file)
+  const { sx, sy, sw, sh } = centerCrop(bitmap.width, bitmap.height, 1)
+  const side = Math.min(AVATAR_SIDE, sw)
+
+  const canvas = document.createElement('canvas')
+  canvas.width = side
+  canvas.height = side
+  const ctx = canvas.getContext('2d')
+  if (!ctx) throw new Error('Canvas not supported')
+  ctx.fillStyle = '#ffffff'
+  ctx.fillRect(0, 0, side, side)
+  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, side, side)
+  bitmap.close()
+
+  let blob = await canvasToBlob(canvas, 0.85)
+  if (blob.size > MAX_AVATAR_BYTES) blob = await canvasToBlob(canvas, 0.6)
+  if (blob.size > MAX_AVATAR_BYTES) throw new Error('Avatar still too large after compression')
+  return blob
+}

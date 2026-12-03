@@ -3,6 +3,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import FollowButton from '../components/FollowButton'
 import FollowStats from '../components/FollowStats'
+import PostGrid from '../components/PostGrid'
 import UserAvatar from '../components/UserAvatar'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
@@ -15,6 +16,7 @@ import {
   unfollow,
   type FollowCounts,
 } from '../lib/follows'
+import { fetchPostCount } from '../lib/profile'
 import type { Profile } from '../lib/types'
 
 type Status = 'loading' | 'error' | 'notFound' | 'ready'
@@ -30,6 +32,8 @@ export default function UserProfilePage() {
   const [status, setStatus] = useState<Status>('loading')
   const [user, setUser] = useState<Profile | null>(null)
   const [counts, setCounts] = useState<FollowCounts | null>(null)
+  const [postCount, setPostCount] = useState<number | null>(null)
+  const [gridVersion, setGridVersion] = useState(0) // bump to reload the grid
   const [isFollowing, setIsFollowing] = useState(false)
   const [busy, setBusy] = useState(false)
   const [actionError, setActionError] = useState(false)
@@ -44,9 +48,14 @@ export default function UserProfilePage() {
         setStatus('notFound')
         return
       }
-      const [c, f] = await Promise.all([fetchFollowCounts(found.id), fetchIsFollowing(myId, found.id)])
+      const [c, f, n] = await Promise.all([
+        fetchFollowCounts(found.id),
+        fetchIsFollowing(myId, found.id),
+        fetchPostCount(found.id),
+      ])
       setUser(found)
       setCounts(c)
+      setPostCount(n)
       setIsFollowing(f)
       setStatus('ready')
     } catch {
@@ -70,6 +79,11 @@ export default function UserProfilePage() {
     try {
       if (was) await unfollow(myId, user.id)
       else await follow(myId, user.id)
+      // Followers-only posts appear or disappear: reload grid and count.
+      setGridVersion((v) => v + 1)
+      fetchPostCount(user.id)
+        .then(setPostCount)
+        .catch(() => setPostCount(null))
     } catch {
       setIsFollowing(was) // roll back
       setCounts((c) => c && { ...c, followers: c.followers + (was ? 1 : -1) })
@@ -119,7 +133,7 @@ export default function UserProfilePage() {
           <div className="flex items-center gap-4">
             <UserAvatar username={user.username} url={avatarUrl(user.avatar_path)} size={72} />
             <div className="min-w-0 flex-1 space-y-3">
-              <FollowStats username={user.username} counts={counts} />
+              <FollowStats username={user.username} counts={counts} posts={postCount} />
               <FollowButton following={isFollowing} busy={busy} onToggle={() => void toggleFollow()} />
             </div>
           </div>
@@ -131,6 +145,20 @@ export default function UserProfilePage() {
           <p className={user.bio ? 'whitespace-pre-line break-words' : 'text-muted'}>
             {user.bio ?? strings.profile.noBio}
           </p>
+
+          <div>
+            <h2 className="border-b-2 border-fg py-2 text-center text-sm font-semibold">
+              {strings.profile.tabPosts}
+            </h2>
+            {/* Remounts after follow / unfollow (gridVersion) to show the right posts. */}
+            <div className="mt-0.5">
+              <PostGrid
+                key={gridVersion}
+                userId={user.id}
+                emptyText={strings.profile.userPostsEmpty}
+              />
+            </div>
+          </div>
         </div>
       )}
     </section>

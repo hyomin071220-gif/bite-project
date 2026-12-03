@@ -23,6 +23,13 @@ type Row = {
   comment_count: { count: number }[]
 }
 
+// Columns needed to show a post card.
+const POST_SELECT =
+  'id, user_id, caption, rating, audience, created_at, image_path, ' +
+  'author:profiles(username, avatar_path), ' +
+  'restaurant:restaurants(id, name, branch_name), ' +
+  'like_count:likes(count), comment_count:comments(count)'
+
 // Ids whose posts belong in my feed: people I follow + me.
 async function feedUserIds(userId: string): Promise<string[]> {
   const { data, error } = await supabase
@@ -44,12 +51,7 @@ export async function fetchFeedPage(
 
   let query = supabase
     .from('posts')
-    .select(
-      'id, user_id, caption, rating, audience, created_at, image_path, ' +
-        'author:profiles(username, avatar_path), ' +
-        'restaurant:restaurants(id, name, branch_name), ' +
-        'like_count:likes(count), comment_count:comments(count)',
-    )
+    .select(POST_SELECT)
     .in('user_id', ids)
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
@@ -68,13 +70,24 @@ export async function fetchFeedPage(
   const hasMore = rows.length > FEED_PAGE_SIZE
   const pageRows = rows.slice(0, FEED_PAGE_SIZE).filter((r) => r.author && r.restaurant)
 
+  const posts = await toFeedPosts(pageRows, userId)
+
+  const last = rows[FEED_PAGE_SIZE - 1]
+  return {
+    posts,
+    nextCursor: hasMore && last ? { created_at: last.created_at, id: last.id } : null,
+  }
+}
+
+// Rows -> FeedPost: signed photo URLs, my likes, author avatar. Rows need POST_SELECT columns.
+async function toFeedPosts(rows: Row[], userId: string): Promise<FeedPost[]> {
   // Signed URLs for the private photos (one request for the whole page).
   const urls = new Map<string, string>()
-  if (pageRows.length > 0) {
+  if (rows.length > 0) {
     const { data: signed } = await supabase.storage
       .from(POST_PHOTO_BUCKET)
       .createSignedUrls(
-        pageRows.map((r) => r.image_path),
+        rows.map((r) => r.image_path),
         SIGNED_URL_SECONDS,
       )
     for (const s of signed ?? []) {
@@ -84,20 +97,20 @@ export async function fetchFeedPage(
 
   // Which of these posts I have liked (one request for the whole page).
   const likedIds = new Set<string>()
-  if (pageRows.length > 0) {
+  if (rows.length > 0) {
     const { data: mine, error: likeError } = await supabase
       .from('likes')
       .select('post_id')
       .eq('user_id', userId)
       .in(
         'post_id',
-        pageRows.map((r) => r.id),
+        rows.map((r) => r.id),
       )
     if (likeError) throw likeError
     for (const l of mine ?? []) likedIds.add(l.post_id as string)
   }
 
-  const posts: FeedPost[] = pageRows.map((r) => ({
+  const posts: FeedPost[] = rows.map((r) => ({
     id: r.id,
     user_id: r.user_id,
     caption: r.caption,
@@ -117,10 +130,40 @@ export async function fetchFeedPage(
     comment_count: r.comment_count[0]?.count ?? 0,
     liked_by_me: likedIds.has(r.id),
   }))
+  return posts
+}
 
-  const last = rows[FEED_PAGE_SIZE - 1]
-  return {
-    posts,
-    nextCursor: hasMore && last ? { created_at: last.created_at, id: last.id } : null,
-  }
+const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+// One post as a card, or null if it does not exist or I may not see it (RLS).
+export async function fetchPostById(userId: string, postId: string): Promise<FeedPost | null> {
+  if (!UUID.test(postId)) return null
+  const { data, error } = await supabase.from('posts').select(POST_SELECT).eq('id', postId).maybeSingle()
+  if (error) throw error
+  const row = data as unknown as Row | null
+  if (!row || !row.author || !row.restaurant) return null
+  const [post] = await toFeedPosts([row], userId)
+  return post ?? null
+}
+
+const RANGE_LIMIT = 200 // more than anyone posts in a month
+
+// My posts created in [fromIso, toIso), newest first, as full cards (memories calendar).
+export async function fetchMyPostsBetween(
+  userId: string,
+  fromIso: string,
+  toIso: string,
+): Promise<FeedPost[]> {
+  const { data, error } = await supabase
+    .from('posts')
+    .select(POST_SELECT)
+    .eq('user_id', userId)
+    .gte('created_at', fromIso)
+    .lt('created_at', toIso)
+    .order('created_at', { ascending: false })
+    .order('id', { ascending: false })
+    .limit(RANGE_LIMIT)
+  if (error) throw error
+  const rows = ((data ?? []) as unknown as Row[]).filter((r) => r.author && r.restaurant)
+  return toFeedPosts(rows, userId)
 }

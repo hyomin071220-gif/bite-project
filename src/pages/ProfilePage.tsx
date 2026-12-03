@@ -1,11 +1,20 @@
-import { ChevronRight, Folder } from 'lucide-react'
-import { useEffect, useState } from 'react'
-import { Link } from 'react-router-dom'
+import { Camera } from 'lucide-react'
+import { useEffect, useRef, useState, type ChangeEvent } from 'react'
+import { useSearchParams } from 'react-router-dom'
 import FollowStats from '../components/FollowStats'
+import MemoriesCalendar from '../components/MemoriesCalendar'
+import MyPlacesTab from '../components/MyPlacesTab'
+import PostGrid from '../components/PostGrid'
+import UserAvatar from '../components/UserAvatar'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
-import { fetchFollowCounts, type FollowCounts } from '../lib/follows'
+import { avatarUrl, fetchFollowCounts, type FollowCounts } from '../lib/follows'
+import { checkImageFile } from '../lib/imageCompression'
+import { fetchPostCount, uploadAvatar } from '../lib/profile'
 import { supabase } from '../lib/supabaseClient'
+
+type Tab = 'posts' | 'calendar' | 'places'
+const TABS: Tab[] = ['posts', 'calendar', 'places']
 
 const BIO_MAX = 160
 
@@ -16,16 +25,55 @@ export default function ProfilePage() {
   const [saving, setSaving] = useState(false)
   const [error, setError] = useState<string | null>(null)
   const [counts, setCounts] = useState<FollowCounts | null>(null)
+  const [postCount, setPostCount] = useState<number | null>(null)
+
+  // Tab lives in the URL (?tab=places) so "back" returns to the same tab.
+  const [params, setParams] = useSearchParams()
+  const tabParam = params.get('tab') as Tab | null
+  const tab: Tab = tabParam && TABS.includes(tabParam) ? tabParam : 'posts'
+  const tabLabel: Record<Tab, string> = {
+    posts: strings.profile.tabPosts,
+    calendar: strings.profile.tabCalendar,
+    places: strings.profile.tabPlaces,
+  }
+
+  const [uploading, setUploading] = useState(false)
+  const [avatarError, setAvatarError] = useState<string | null>(null)
+  const fileInput = useRef<HTMLInputElement>(null)
 
   const profileId = profile?.id
   useEffect(() => {
     if (!profileId) return
+    // Counts show "–" if they fail to load.
     fetchFollowCounts(profileId)
       .then(setCounts)
-      .catch(() => setCounts(null)) // counts show "–" if they fail to load
+      .catch(() => setCounts(null))
+    fetchPostCount(profileId)
+      .then(setPostCount)
+      .catch(() => setPostCount(null))
   }, [profileId])
 
   if (!profile) return null
+
+  async function onPickAvatar(e: ChangeEvent<HTMLInputElement>) {
+    const file = e.target.files?.[0]
+    e.target.value = '' // picking the same file again still triggers onChange
+    if (!file || !profile || uploading) return
+    const check = checkImageFile(file)
+    if (check !== 'ok') {
+      setAvatarError(check === 'tooLarge' ? strings.post.errors.tooLarge : strings.post.errors.unsupportedType)
+      return
+    }
+    setUploading(true)
+    setAvatarError(null)
+    try {
+      setProfile(await uploadAvatar(profile, file))
+    } catch {
+      setAvatarError(strings.profile.avatarError)
+    } finally {
+      setUploading(false)
+    }
+  }
 
   function startEdit() {
     setBio(profile?.bio ?? '')
@@ -66,16 +114,36 @@ export default function ProfilePage() {
         </button>
       </div>
 
-      <FollowStats username={profile.username} counts={counts} />
-
-      <Link
-        to="/collections"
-        className="flex items-center gap-3 rounded-md border border-line px-3 py-2"
-      >
-        <Folder size={20} className="text-muted" aria-hidden />
-        <span className="flex-1 font-medium">{strings.collections.open}</span>
-        <ChevronRight size={18} className="text-muted" aria-hidden />
-      </Link>
+      <div>
+        <div className="flex items-center gap-4">
+          <button
+            type="button"
+            onClick={() => fileInput.current?.click()}
+            disabled={uploading}
+            aria-label={strings.profile.changePhoto}
+            className="relative shrink-0 disabled:opacity-60"
+          >
+            <UserAvatar username={profile.username} url={avatarUrl(profile.avatar_path)} size={80} />
+            <span className="absolute -bottom-0.5 -right-0.5 flex h-7 w-7 items-center justify-center rounded-full border-2 border-bg bg-fg text-bg">
+              <Camera size={14} aria-hidden />
+            </span>
+          </button>
+          <input
+            ref={fileInput}
+            type="file"
+            accept="image/jpeg,image/png,image/webp"
+            onChange={(e) => void onPickAvatar(e)}
+            className="hidden"
+          />
+          <FollowStats username={profile.username} counts={counts} posts={postCount} />
+        </div>
+        {uploading && <p className="mt-2 text-sm text-muted">{strings.profile.avatarUploading}</p>}
+        {avatarError && (
+          <p role="alert" className="mt-2 text-sm text-muted">
+            {avatarError}
+          </p>
+        )}
+      </div>
 
       <div>
         <div className="flex items-center justify-between">
@@ -126,6 +194,30 @@ export default function ProfilePage() {
             {profile.bio ?? strings.profile.noBio}
           </p>
         )}
+      </div>
+
+      <div>
+        <div role="tablist" aria-label={strings.profile.tabsLabel} className="flex border-b border-line">
+          {TABS.map((key) => (
+            <button
+              key={key}
+              type="button"
+              role="tab"
+              aria-selected={tab === key}
+              onClick={() => setParams(key === 'posts' ? {} : { tab: key }, { replace: true })}
+              className={`flex-1 border-b-2 py-2 text-sm ${
+                tab === key ? 'border-fg font-semibold' : 'border-transparent text-muted'
+              }`}
+            >
+              {tabLabel[key]}
+            </button>
+          ))}
+        </div>
+        <div role="tabpanel" className="mt-0.5">
+          {tab === 'posts' && <PostGrid userId={profile.id} emptyText={strings.profile.myPostsEmpty} />}
+          {tab === 'calendar' && <MemoriesCalendar userId={profile.id} />}
+          {tab === 'places' && <MyPlacesTab userId={profile.id} />}
+        </div>
       </div>
     </section>
   )
