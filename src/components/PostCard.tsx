@@ -1,9 +1,12 @@
 import { Bookmark, ImageOff, MapPin, MessageCircle, Heart, Star, Users } from 'lucide-react'
+import { useState } from 'react'
 import { strings } from '../constants/strings'
+import { aspectOf, photoFrameStyle, type PhotoAspect } from '../lib/photoAspect'
 import { timeAgo } from '../lib/timeAgo'
 import type { FeedPost } from '../lib/types'
 
-// Feed post: author row -> large photo -> place row -> caption/rating -> actions.
+const MAX_PHOTO_VH = 55 // photo is never taller than this share of the screen
+
 type Props = {
   post: FeedPost
   saved: boolean
@@ -12,12 +15,15 @@ type Props = {
   onToggleSave: () => void
 }
 
+// Feed post: author row -> photo -> place row -> caption/rating -> actions.
 export default function PostCard({ post, saved, saving, saveFailed, onToggleSave }: Props) {
   const t = strings.feed
   const { author, restaurant } = post
+  // Shape comes from the loaded photo itself (portrait until it has loaded).
+  const [aspect, setAspect] = useState<PhotoAspect>('portrait')
 
   return (
-    <article className="border-b border-line pb-5">
+    <article className="mx-auto max-w-md border-b border-line pb-5">
       {/* 1) Author */}
       <div className="flex items-center gap-2 py-3">
         {author.avatar_url ? (
@@ -42,16 +48,23 @@ export default function PostCard({ post, saved, saving, saveFailed, onToggleSave
         )}
       </div>
 
-      {/* 2) Large photo */}
+      {/* 2) Photo: 3:4 or 4:3, sized to fit the screen */}
       {post.image_url ? (
         <img
           src={post.image_url}
           alt={t.photoAlt(restaurant.name)}
           loading="lazy"
-          className="aspect-[3/4] w-full rounded-2xl bg-line object-cover"
+          onLoad={(e) =>
+            setAspect(aspectOf(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))
+          }
+          style={photoFrameStyle(aspect, MAX_PHOTO_VH)}
+          className="mx-auto block w-full rounded-2xl bg-line object-cover"
         />
       ) : (
-        <div className="flex aspect-[3/4] w-full flex-col items-center justify-center gap-2 rounded-2xl border border-line text-sm text-muted">
+        <div
+          style={photoFrameStyle('portrait', MAX_PHOTO_VH)}
+          className="mx-auto flex w-full flex-col items-center justify-center gap-2 rounded-2xl border border-line text-sm text-muted"
+        >
           <ImageOff size={28} aria-hidden />
           {t.photoUnavailable}
         </div>

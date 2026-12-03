@@ -1,14 +1,19 @@
 import { ArrowLeft, Check, MapPin, Star, X } from 'lucide-react'
 import { useEffect, useState } from 'react'
+import AspectToggle from '../components/AspectToggle'
 import CameraCapture from '../components/CameraCapture'
 import RestaurantSearch from '../components/RestaurantSearch'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
 import { MAX_CAPTION_LENGTH, publishPost, type PublishStep } from '../lib/createPost'
 import { checkImageFile, compressImage } from '../lib/imageCompression'
+import { photoFrameStyle, type PhotoAspect } from '../lib/photoAspect'
 import type { Audience, Restaurant } from '../lib/types'
 
 type Status = 'idle' | 'compressing' | PublishStep | 'done'
+type Source = { file: File; from: 'camera' | 'gallery' }
+
+const MAX_PREVIEW_VH = 62
 
 function isNetworkError(error: unknown): boolean {
   const m =
@@ -25,6 +30,9 @@ export default function PostPage() {
   const t = strings.post
 
   const [image, setImage] = useState<Blob | null>(null) // compressed JPEG
+  const [source, setSource] = useState<Source | null>(null) // original, for re-cropping
+  const [cameraAspect, setCameraAspect] = useState<PhotoAspect>('portrait')
+  const [photoAspect, setPhotoAspect] = useState<PhotoAspect>('portrait')
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [place, setPlace] = useState<Restaurant | null>(null)
   const [caption, setCaption] = useState('')
@@ -44,8 +52,23 @@ export default function PostPage() {
   const busy = status === 'compressing' || status === 'uploading' || status === 'saving'
   const canPublish = Boolean(image && place && session) && !busy
 
-  // Same validation + compression for camera shots and gallery picks.
-  async function handleFile(file: File) {
+  // Crop to the shape + compress, then show the preview.
+  async function process(file: File, aspect: PhotoAspect | 'auto') {
+    setStatus('compressing')
+    try {
+      const result = await compressImage(file, aspect)
+      setImage(result.blob)
+      setPhotoAspect(result.aspect)
+      setPreviewUrl(URL.createObjectURL(result.blob))
+    } catch {
+      setError(t.errors.compressFailed)
+    }
+    setStatus('idle')
+  }
+
+  // Same validation for camera shots and gallery picks.
+  // Camera shots already have the chosen shape; gallery photos start with their own orientation.
+  async function handleFile(file: File, from: Source['from']) {
     setError(null)
 
     const check = checkImageFile(file)
@@ -54,15 +77,15 @@ export default function PostPage() {
       return
     }
 
-    setStatus('compressing')
-    try {
-      const blob = await compressImage(file)
-      setImage(blob)
-      setPreviewUrl(URL.createObjectURL(blob))
-    } catch {
-      setError(t.errors.compressFailed)
-    }
-    setStatus('idle')
+    setSource({ file, from })
+    await process(file, from === 'camera' ? cameraAspect : 'auto')
+  }
+
+  // Gallery photo: re-crop the original to the other shape.
+  function changePhotoAspect(aspect: PhotoAspect) {
+    if (!source || busy || aspect === photoAspect) return
+    setError(null)
+    void process(source.file, aspect)
   }
 
   async function handlePublish() {
@@ -98,6 +121,7 @@ export default function PostPage() {
   function retake() {
     if (busy) return
     setImage(null)
+    setSource(null)
     setPreviewUrl(null)
     setError(null)
     setPublishFailed(false)
@@ -105,6 +129,7 @@ export default function PostPage() {
 
   function reset() {
     setImage(null)
+    setSource(null)
     setPreviewUrl(null)
     setPlace(null)
     setCaption('')
@@ -137,7 +162,9 @@ export default function PostPage() {
       <section>
         <h1 className="mb-4 text-center text-lg font-semibold">{strings.pages.postTitle}</h1>
         <CameraCapture
-          onFile={(file) => void handleFile(file)}
+          onFile={(file, from) => void handleFile(file, from)}
+          aspect={cameraAspect}
+          onAspectChange={setCameraAspect}
           busy={status === 'compressing'}
           busyLabel={t.steps.compressing}
         />
@@ -153,11 +180,14 @@ export default function PostPage() {
   // Step 2: preview + quick details
   return (
     <section>
-      <div className="relative">
+      <div
+        className="relative mx-auto w-full transition-all duration-300 ease-out"
+        style={photoFrameStyle(photoAspect, MAX_PREVIEW_VH)}
+      >
         <img
           src={previewUrl}
           alt={t.photoPreviewAlt}
-          className="aspect-[3/4] w-full rounded-2xl object-cover"
+          className="h-full w-full rounded-2xl object-cover"
         />
         <button
           type="button"
@@ -169,6 +199,12 @@ export default function PostPage() {
           {t.retake}
         </button>
       </div>
+
+      {source?.from === 'gallery' && (
+        <div className="mt-3">
+          <AspectToggle value={photoAspect} onChange={changePhotoAspect} disabled={busy} />
+        </div>
+      )}
 
       <div className="mt-3 space-y-4 rounded-2xl border border-line bg-bg p-4">
         {/* 1) Place: inline search */}

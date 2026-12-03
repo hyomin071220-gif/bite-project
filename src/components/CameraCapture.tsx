@@ -1,22 +1,32 @@
 import { CameraOff, Image as ImageIcon, RefreshCcw } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { strings } from '../constants/strings'
+import { ASPECT_RATIO, centerCrop, type PhotoAspect } from '../lib/photoAspect'
+import AspectToggle from './AspectToggle'
 
 type Facing = 'environment' | 'user'
 type CameraState = 'starting' | 'ready' | 'denied' | 'unavailable'
 
 type Props = {
   // Called with a photo taken by the shutter or picked from the gallery.
-  onFile: (file: File) => void
+  onFile: (file: File, source: 'camera' | 'gallery') => void
+  aspect: PhotoAspect // viewfinder + captured photo shape
+  onAspectChange: (aspect: PhotoAspect) => void
   busy?: boolean // e.g. while the photo is being compressed
   busyLabel?: string
 }
 
-const ASPECT = 3 / 4 // width / height of the viewfinder and the captured photo
+const MAX_VIEWFINDER_VH = 62 // viewfinder is never taller than this share of the screen
 
-// Live camera viewfinder (3:4) with shutter, gallery and flip buttons.
+// Live camera viewfinder (3:4 or 4:3) with shutter, gallery and flip buttons.
 // Falls back to a "choose from gallery" screen when the camera cannot be used.
-export default function CameraCapture({ onFile, busy = false, busyLabel }: Props) {
+export default function CameraCapture({
+  onFile,
+  aspect,
+  onAspectChange,
+  busy = false,
+  busyLabel,
+}: Props) {
   const t = strings.post.camera
   const videoRef = useRef<HTMLVideoElement>(null)
   const fileInput = useRef<HTMLInputElement>(null)
@@ -73,10 +83,10 @@ export default function CameraCapture({ onFile, busy = false, busyLabel }: Props
   function handleGalleryFile(e: ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0]
     e.target.value = '' // allow picking the same file again
-    if (file) onFile(file)
+    if (file) onFile(file, 'gallery')
   }
 
-  // Grab the current frame, cropped to 3:4 exactly like the on-screen viewfinder.
+  // Grab the current frame, cropped to the chosen shape exactly like the on-screen viewfinder.
   function takePhoto() {
     const video = videoRef.current
     if (!video || state !== 'ready' || busy) return
@@ -84,12 +94,7 @@ export default function CameraCapture({ onFile, busy = false, busyLabel }: Props
     const vh = video.videoHeight
     if (!vw || !vh) return
 
-    let sw = vw
-    let sh = vh
-    if (vw / vh > ASPECT) sw = Math.round(vh * ASPECT)
-    else sh = Math.round(vw / ASPECT)
-    const sx = Math.round((vw - sw) / 2)
-    const sy = Math.round((vh - sh) / 2)
+    const { sx, sy, sw, sh } = centerCrop(vw, vh, ASPECT_RATIO[aspect])
 
     const canvas = document.createElement('canvas')
     canvas.width = sw
@@ -104,7 +109,7 @@ export default function CameraCapture({ onFile, busy = false, busyLabel }: Props
     ctx.drawImage(video, sx, sy, sw, sh, 0, 0, sw, sh)
     canvas.toBlob(
       (blob) => {
-        if (blob) onFile(new File([blob], 'camera.jpg', { type: 'image/jpeg' }))
+        if (blob) onFile(new File([blob], 'camera.jpg', { type: 'image/jpeg' }), 'camera')
       },
       'image/jpeg',
       0.92,
@@ -150,14 +155,25 @@ export default function CameraCapture({ onFile, busy = false, busyLabel }: Props
   return (
     <div>
       {hiddenInput}
-      <div className="relative aspect-[3/4] w-full overflow-hidden rounded-2xl bg-black">
+      <div className="mb-3">
+        <AspectToggle value={aspect} onChange={onAspectChange} disabled={busy} />
+      </div>
+      {/* Frame: width is capped so it fits the screen; the height comes from padding-top
+          (a % of the width), which animates smoothly when the shape changes. */}
+      <div
+        className="relative mx-auto w-full overflow-hidden rounded-2xl bg-black transition-all duration-300 ease-out"
+        style={{
+          maxWidth: `calc(${MAX_VIEWFINDER_VH}svh * ${ASPECT_RATIO[aspect]})`,
+          paddingTop: `${100 / ASPECT_RATIO[aspect]}%`,
+        }}
+      >
         <video
           ref={videoRef}
           playsInline
           muted
           autoPlay
           aria-label={t.viewfinderLabel}
-          className={`h-full w-full object-cover ${facing === 'user' ? '-scale-x-100' : ''}`}
+          className={`absolute inset-0 h-full w-full object-cover ${facing === 'user' ? '-scale-x-100' : ''}`}
         />
         {(state === 'starting' || busy) && (
           <div className="absolute inset-0 flex items-center justify-center bg-black/50 text-sm text-white">

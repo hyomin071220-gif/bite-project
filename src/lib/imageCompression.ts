@@ -1,6 +1,8 @@
 // Validate and compress a photo in the browser before upload (no extra library).
 // Output is always JPEG: small, and every browser can show it.
 
+import { ASPECT_RATIO, aspectOf, centerCrop, type PhotoAspect } from './photoAspect'
+
 export const ALLOWED_IMAGE_TYPES = ['image/jpeg', 'image/png', 'image/webp'] as const
 export const MAX_INPUT_BYTES = 20 * 1024 * 1024 // file picked on the device
 export const MAX_OUTPUT_BYTES = 5 * 1024 * 1024 // same as the post-photos bucket limit
@@ -30,12 +32,18 @@ function canvasToBlob(canvas: HTMLCanvasElement, quality: number): Promise<Blob>
   })
 }
 
-// Resize so the longest side is at most MAX_SIDE, then encode as JPEG.
-export async function compressImage(file: File): Promise<Blob> {
+// Center-crop to 3:4 or 4:3 ('auto' = match the photo's own orientation),
+// resize so the longest side is at most MAX_SIDE, then encode as JPEG.
+export async function compressImage(
+  file: File,
+  aspect: PhotoAspect | 'auto',
+): Promise<{ blob: Blob; aspect: PhotoAspect }> {
   const bitmap = await loadBitmap(file)
-  const scale = Math.min(1, MAX_SIDE / Math.max(bitmap.width, bitmap.height))
-  const width = Math.round(bitmap.width * scale)
-  const height = Math.round(bitmap.height * scale)
+  const finalAspect = aspect === 'auto' ? aspectOf(bitmap.width, bitmap.height) : aspect
+  const { sx, sy, sw, sh } = centerCrop(bitmap.width, bitmap.height, ASPECT_RATIO[finalAspect])
+  const scale = Math.min(1, MAX_SIDE / Math.max(sw, sh))
+  const width = Math.round(sw * scale)
+  const height = Math.round(sh * scale)
 
   const canvas = document.createElement('canvas')
   canvas.width = width
@@ -45,11 +53,11 @@ export async function compressImage(file: File): Promise<Blob> {
   // White background so transparent PNG/WebP areas do not turn black in JPEG.
   ctx.fillStyle = '#ffffff'
   ctx.fillRect(0, 0, width, height)
-  ctx.drawImage(bitmap, 0, 0, width, height)
+  ctx.drawImage(bitmap, sx, sy, sw, sh, 0, 0, width, height)
   bitmap.close()
 
   let blob = await canvasToBlob(canvas, JPEG_QUALITY)
   if (blob.size > MAX_OUTPUT_BYTES) blob = await canvasToBlob(canvas, 0.6)
   if (blob.size > MAX_OUTPUT_BYTES) throw new Error('Image still too large after compression')
-  return blob
+  return { blob, aspect: finalAspect }
 }

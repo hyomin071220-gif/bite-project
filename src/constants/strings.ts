@@ -113,6 +113,11 @@ export const strings = {
       deniedBody: 'Camera access is blocked. You can still pick a photo from your gallery.',
       unavailableBody: 'No camera found on this device. You can pick a photo from your gallery.',
     },
+    aspect: {
+      label: 'Photo shape',
+      portrait: 'Portrait 3:4',
+      landscape: 'Landscape 4:3',
+    },
     success: 'Your post is published.',
     newPost: 'Create another post',
     errors: {
