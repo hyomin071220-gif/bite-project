@@ -1,11 +1,40 @@
 import { Navigate, Route, Routes } from 'react-router-dom'
 import Layout from './components/Layout'
+import StatusScreen from './components/StatusScreen'
+import { strings } from './constants/strings'
+import { useAuth } from './hooks/useAuth'
+import { supabase } from './lib/supabaseClient'
+import AuthPage from './pages/AuthPage'
 import FeedPage from './pages/FeedPage'
 import MapPage from './pages/MapPage'
 import PostPage from './pages/PostPage'
 import ProfilePage from './pages/ProfilePage'
 
 export default function App() {
+  const { session, loading, profileError, reloadProfile } = useAuth()
+
+  if (loading) return <StatusScreen message={strings.common.loading} />
+
+  // Signed out: every URL shows the login / sign-up screen.
+  if (!session) {
+    return (
+      <Routes>
+        <Route path="*" element={<AuthPage />} />
+      </Routes>
+    )
+  }
+
+  // Signed in but the profile could not be loaded (paused backend, permissions...).
+  if (profileError) {
+    return (
+      <StatusScreen
+        message={`${strings.profile.loadError} ${profileError}`}
+        onRetry={() => void reloadProfile()}
+        onLogout={() => void supabase.auth.signOut()}
+      />
+    )
+  }
+
   return (
     <Routes>
       <Route element={<Layout />}>
