@@ -5,8 +5,10 @@ import { strings } from './constants/strings'
 import { useAuth } from './hooks/useAuth'
 import { supabase } from './lib/supabaseClient'
 import AuthPage from './pages/AuthPage'
+import CommentsPage from './pages/CommentsPage'
 import FeedPage from './pages/FeedPage'
 import FollowListPage from './pages/FollowListPage'
+import LikesPage from './pages/LikesPage'
 import MapPage from './pages/MapPage'
 import PostPage from './pages/PostPage'
 import ProfilePage from './pages/ProfilePage'
@@ -49,6 +51,8 @@ export default function App() {
         <Route path="/u/:username" element={<UserProfilePage />} />
         <Route path="/u/:username/followers" element={<FollowListPage kind="followers" />} />
         <Route path="/u/:username/following" element={<FollowListPage kind="following" />} />
+        <Route path="/p/:postId/comments" element={<CommentsPage />} />
+        <Route path="/p/:postId/likes" element={<LikesPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>

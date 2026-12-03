@@ -2,6 +2,7 @@ import { Bookmark, ImageOff, MapPin, MessageCircle, Heart, Star, Users } from 'l
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { strings } from '../constants/strings'
+import { useLike } from '../hooks/useLike'
 import { aspectOf, photoFrameStyle, type PhotoAspect } from '../lib/photoAspect'
 import { timeAgo } from '../lib/timeAgo'
 import type { FeedPost } from '../lib/types'
@@ -22,6 +23,7 @@ export default function PostCard({ post, saved, saving, saveFailed, onToggleSave
   const { author, restaurant } = post
   // Shape comes from the loaded photo itself (portrait until it has loaded).
   const [aspect, setAspect] = useState<PhotoAspect>('portrait')
+  const like = useLike(post.id, post.liked_by_me, post.like_count)
 
   return (
     <article className="mx-auto max-w-md border-b border-line pb-5">
@@ -103,14 +105,19 @@ export default function PostCard({ post, saved, saving, saveFailed, onToggleSave
       )}
       {post.caption && <p className="mt-1 whitespace-pre-line break-words">{post.caption}</p>}
 
-      {/* 5) Actions (wired up in the next features) */}
+      {/* 5) Actions */}
       <div className="mt-3 flex items-center gap-4">
-        <button type="button" disabled aria-label={t.like} className="disabled:opacity-40">
-          <Heart size={24} aria-hidden />
+        <button
+          type="button"
+          onClick={() => void like.toggle()}
+          aria-label={like.liked ? t.unlike : t.like}
+          aria-pressed={like.liked}
+        >
+          <Heart size={24} className={like.liked ? 'fill-fg' : ''} aria-hidden />
         </button>
-        <button type="button" disabled aria-label={t.comment} className="disabled:opacity-40">
+        <Link to={`/p/${post.id}/comments`} aria-label={t.comment}>
           <MessageCircle size={24} aria-hidden />
-        </button>
+        </Link>
         <button
           type="button"
           onClick={onToggleSave}
@@ -122,6 +129,22 @@ export default function PostCard({ post, saved, saving, saveFailed, onToggleSave
           <Bookmark size={24} className={saved ? 'fill-fg' : ''} aria-hidden />
         </button>
       </div>
+      {/* 6) Like count + comment link */}
+      {like.count > 0 && (
+        <Link to={`/p/${post.id}/likes`} className="mt-2 block text-sm font-semibold">
+          {t.likeCount(like.count)}
+        </Link>
+      )}
+      {post.comment_count > 0 && (
+        <Link to={`/p/${post.id}/comments`} className="mt-1 block text-sm text-muted">
+          {t.viewComments(post.comment_count)}
+        </Link>
+      )}
+      {like.failed && (
+        <p role="alert" className="mt-2 text-sm text-muted">
+          {t.likeError}
+        </p>
+      )}
       {saveFailed && (
         <p role="alert" className="mt-2 text-sm text-muted">
           {t.saveError}

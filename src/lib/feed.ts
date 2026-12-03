@@ -19,6 +19,8 @@ type Row = {
   image_path: string
   author: { username: string; avatar_path: string | null } | null
   restaurant: { id: string; name: string; branch_name: string | null } | null
+  like_count: { count: number }[]
+  comment_count: { count: number }[]
 }
 
 // Ids whose posts belong in my feed: people I follow + me.
@@ -45,7 +47,8 @@ export async function fetchFeedPage(
     .select(
       'id, user_id, caption, rating, audience, created_at, image_path, ' +
         'author:profiles(username, avatar_path), ' +
-        'restaurant:restaurants(id, name, branch_name)',
+        'restaurant:restaurants(id, name, branch_name), ' +
+        'like_count:likes(count), comment_count:comments(count)',
     )
     .in('user_id', ids)
     .order('created_at', { ascending: false })
@@ -79,6 +82,21 @@ export async function fetchFeedPage(
     }
   }
 
+  // Which of these posts I have liked (one request for the whole page).
+  const likedIds = new Set<string>()
+  if (pageRows.length > 0) {
+    const { data: mine, error: likeError } = await supabase
+      .from('likes')
+      .select('post_id')
+      .eq('user_id', userId)
+      .in(
+        'post_id',
+        pageRows.map((r) => r.id),
+      )
+    if (likeError) throw likeError
+    for (const l of mine ?? []) likedIds.add(l.post_id as string)
+  }
+
   const posts: FeedPost[] = pageRows.map((r) => ({
     id: r.id,
     user_id: r.user_id,
@@ -95,6 +113,9 @@ export async function fetchFeedPage(
         : null,
     },
     restaurant: r.restaurant!,
+    like_count: r.like_count[0]?.count ?? 0,
+    comment_count: r.comment_count[0]?.count ?? 0,
+    liked_by_me: likedIds.has(r.id),
   }))
 
   const last = rows[FEED_PAGE_SIZE - 1]

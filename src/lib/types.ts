@@ -33,6 +33,20 @@ export type FeedPost = {
   image_url: string | null // short-lived signed URL; null if signing failed
   author: { username: string; avatar_url: string | null }
   restaurant: { id: string; name: string; branch_name: string | null }
+  like_count: number
+  comment_count: number
+  liked_by_me: boolean
+}
+
+// One comment under a post.
+export type PostComment = {
+  id: string
+  post_id: string
+  user_id: string
+  content: string
+  created_at: string
+  updated_at: string
+  author: { username: string; avatar_url: string | null }
 }
 
 // Map status of a place for the current user.
