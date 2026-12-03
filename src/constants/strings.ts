@@ -67,6 +67,8 @@ export const strings = {
     like: 'Like',
     comment: 'Comment',
     bookmark: 'Save place',
+    unbookmark: 'Remove from saved',
+    saveError: 'Could not update saved places. Please try again.',
   },
   time: {
     justNow: 'just now',

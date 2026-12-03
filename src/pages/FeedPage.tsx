@@ -5,6 +5,7 @@ import PostCard from '../components/PostCard'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
 import { useFeed } from '../hooks/useFeed'
+import { useSavedPlaces } from '../hooks/useSavedPlaces'
 
 export default function FeedPage() {
   const { session } = useAuth()
@@ -12,6 +13,8 @@ export default function FeedPage() {
   const { posts, hasMore, loading, loadingMore, error, moreError, loadMore, refresh } = useFeed(
     session?.user.id,
   )
+
+  const { savedIds, pendingIds, failedId, toggleSave } = useSavedPlaces(session?.user.id)
 
   // Load the next 10 when the bottom marker scrolls into view.
   const sentinel = useRef<HTMLDivElement>(null)
@@ -70,7 +73,14 @@ export default function FeedPage() {
         <>
           <div>
             {posts.map((post) => (
-              <PostCard key={post.id} post={post} />
+              <PostCard
+                key={post.id}
+                post={post}
+                saved={savedIds.has(post.restaurant.id)}
+                saving={pendingIds.has(post.restaurant.id)}
+                saveFailed={failedId === post.restaurant.id}
+                onToggleSave={() => void toggleSave(post.restaurant.id, post.id)}
+              />
             ))}
           </div>
 

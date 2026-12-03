@@ -4,7 +4,15 @@ import { timeAgo } from '../lib/timeAgo'
 import type { FeedPost } from '../lib/types'
 
 // Feed post: author row -> large photo -> place row -> caption/rating -> actions.
-export default function PostCard({ post }: { post: FeedPost }) {
+type Props = {
+  post: FeedPost
+  saved: boolean
+  saving: boolean
+  saveFailed: boolean
+  onToggleSave: () => void
+}
+
+export default function PostCard({ post, saved, saving, saveFailed, onToggleSave }: Props) {
   const t = strings.feed
   const { author, restaurant } = post
 
@@ -85,13 +93,20 @@ export default function PostCard({ post }: { post: FeedPost }) {
         </button>
         <button
           type="button"
-          disabled
-          aria-label={t.bookmark}
-          className="ml-auto disabled:opacity-40"
+          onClick={onToggleSave}
+          disabled={saving}
+          aria-label={saved ? t.unbookmark : t.bookmark}
+          aria-pressed={saved}
+          className="ml-auto disabled:opacity-60"
         >
-          <Bookmark size={24} aria-hidden />
+          <Bookmark size={24} className={saved ? 'fill-fg' : ''} aria-hidden />
         </button>
       </div>
+      {saveFailed && (
+        <p role="alert" className="mt-2 text-sm text-muted">
+          {t.saveError}
+        </p>
+      )}
     </article>
   )
 }
