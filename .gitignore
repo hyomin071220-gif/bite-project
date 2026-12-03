@@ -1,0 +1,9 @@
+# Env files (never commit keys)
+.env*
+
+# Dependencies and build output
+node_modules/
+dist/
+
+# OS files
+.DS_Store
