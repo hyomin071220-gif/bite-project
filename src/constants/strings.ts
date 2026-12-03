@@ -53,6 +53,14 @@ export const strings = {
       generic: 'Something went wrong. Please try again.',
     },
   },
+  search: {
+    title: 'Search',
+    back: 'Back',
+    placeholder: 'Search places by name, branch or area',
+    hint: 'Try a name (e.g. "Kong Bul", "콩불") or an area (e.g. "Seongsu").',
+    noResults: 'No places found. Try another name or area.',
+    loadError: 'Could not load places.',
+  },
   profile: {
     bio: 'Bio',
     noBio: 'No bio yet.',

@@ -9,6 +9,7 @@ import FeedPage from './pages/FeedPage'
 import MapPage from './pages/MapPage'
 import PostPage from './pages/PostPage'
 import ProfilePage from './pages/ProfilePage'
+import SearchPage from './pages/SearchPage'
 
 export default function App() {
   const { session, loading, profileError, reloadProfile } = useAuth()
@@ -42,6 +43,7 @@ export default function App() {
         <Route path="/map" element={<MapPage />} />
         <Route path="/post" element={<PostPage />} />
         <Route path="/profile" element={<ProfilePage />} />
+        <Route path="/search" element={<SearchPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
