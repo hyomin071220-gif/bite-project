@@ -61,7 +61,7 @@ export default function FeedPage() {
           <p className="mt-3 font-medium">{t.emptyTitle}</p>
           <p className="mt-1 text-sm text-muted">{t.emptyBody}</p>
           <Link
-            to="/search"
+            to="/search?tab=people"
             className="mt-5 inline-block rounded-full bg-fg px-5 py-2.5 font-medium text-bg"
           >
             {t.findPeople}

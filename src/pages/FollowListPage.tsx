@@ -1,7 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import { useCallback, useEffect, useState } from 'react'
-import { Link, useNavigate, useParams } from 'react-router-dom'
-import UserAvatar from '../components/UserAvatar'
+import { useNavigate, useParams } from 'react-router-dom'
+import UserRow from '../components/UserRow'
 import { strings } from '../constants/strings'
 import {
   fetchFollowList,
@@ -86,13 +86,7 @@ export default function FollowListPage({ kind }: { kind: FollowListKind }) {
         <ul className="divide-y divide-line">
           {people.map((p) => (
             <li key={p.id}>
-              <Link to={`/u/${p.username}`} className="flex items-center gap-3 py-3">
-                <UserAvatar username={p.username} url={p.avatar_url} size={44} />
-                <div className="min-w-0">
-                  <p className="font-medium">{p.username}</p>
-                  {p.bio && <p className="truncate text-sm text-muted">{p.bio}</p>}
-                </div>
-              </Link>
+              <UserRow user={p} />
             </li>
           ))}
         </ul>

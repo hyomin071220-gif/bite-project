@@ -78,7 +78,7 @@ export default function RestaurantSearch({ onSelect, autoFocus, compact = false 
   )
 }
 
-function ResultRow({
+export function ResultRow({
   restaurant: r,
   onSelect,
 }: {
