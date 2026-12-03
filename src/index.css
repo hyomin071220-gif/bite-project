@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+/* Monochrome palette (light mode). Use as bg-bg, text-fg, text-muted, border-line. */
+@theme {
+  --color-bg: #ffffff;
+  --color-fg: #171717;
+  --color-muted: #888888;
+  --color-line: #eaeaea;
+}
+
+body {
+  background-color: var(--color-bg);
+  color: var(--color-fg);
+}

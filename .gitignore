@@ -7,3 +7,10 @@ dist/
 
 # OS files
 .DS_Store
+
+# Logs and editor files
+*.log
+dist-ssr
+.vscode/*
+!.vscode/extensions.json
+.idea
