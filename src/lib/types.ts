@@ -34,3 +34,21 @@ export type FeedPost = {
   author: { username: string; avatar_url: string | null }
   restaurant: { id: string; name: string; branch_name: string | null }
 }
+
+// Map status of a place for the current user.
+export type PlaceStatus = 'want' | 'visited'
+
+// A place on my map: saved and/or visited.
+export type MapPlace = {
+  restaurant: Restaurant
+  status: PlaceStatus
+  visitCount: number
+  collections: string[] // names of my collections that hold this place
+}
+
+// A post shown in the place panel (thumbnail only).
+export type PlacePost = {
+  id: string
+  username: string
+  image_url: string | null
+}

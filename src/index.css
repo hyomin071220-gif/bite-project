@@ -12,3 +12,40 @@ body {
   background-color: var(--color-bg);
   color: var(--color-fg);
 }
+
+/* Map: the only color exception (full-color OSM tiles + colored markers). */
+@theme {
+  --color-want: #f97316;
+  --color-visited: #2563eb;
+}
+
+/* Leaflet's divIcon adds a white box by default; remove it. */
+.bite-marker-icon {
+  background: none;
+  border: none;
+}
+
+.bite-marker {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 28px;
+  height: 28px;
+  border: 3px solid #ffffff;
+  border-radius: 9999px;
+  box-shadow: 0 1px 4px rgb(0 0 0 / 0.35);
+  color: #ffffff;
+  transition: transform 150ms ease-out;
+}
+
+.bite-marker--want {
+  background: var(--color-want);
+}
+
+.bite-marker--visited {
+  background: var(--color-visited);
+}
+
+.bite-marker.is-selected {
+  transform: scale(1.3);
+}

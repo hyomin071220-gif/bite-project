@@ -3,7 +3,7 @@ import { supabase } from './supabaseClient'
 import type { Audience, FeedPost } from './types'
 
 export const FEED_PAGE_SIZE = 10
-const SIGNED_URL_SECONDS = 600 // photos are viewable for 10 minutes per URL
+export const SIGNED_URL_SECONDS = 600 // photos are viewable for 10 minutes per URL
 const AVATAR_BUCKET = 'avatars'
 
 // Position of the last post already shown; the next page starts after it.

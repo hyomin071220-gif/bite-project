@@ -18,7 +18,7 @@ If this file and the proposal disagree, ask the developer instead of guessing.
 ## Tech stack (free only)
 - Frontend: React + Vite + Tailwind CSS + Lucide React icons
 - Backend: Supabase free plan (Auth, PostgreSQL, Storage, Row Level Security). No separate server.
-- Map: Leaflet + OpenStreetMap tiles (grayscale CSS filter on the tile pane only)
+- Map: Leaflet + OpenStreetMap tiles (original colors, no grayscale filter)
 - Hosting: Vercel Hobby
 - No paid APIs, no paid plans, no external restaurant/geocoding/music APIs.
 - Do not add a new dependency without telling the developer why.
@@ -57,7 +57,7 @@ Build in this order. Do not start a lower priority until the one above works.
 3. Create post: pick photo -> compress in browser (JPEG/PNG/WebP) -> choose place -> optional caption + rating 1-5 -> audience -> publish. Show progress, error, retry.
 4. Feed: followed users + own posts, newest first, large photo, restaurant name + branch directly under the photo, like/comment/bookmark buttons
 5. Bookmark to "Unsorted" in one tap
-6. Map: Leaflet, grayscale tiles, colored markers, Want to Visit vs Visited, place panel, "Mark as visited" (one tap = one event, brief disable to prevent double tap), undo last visit
+6. Map: Leaflet, color tiles, colored markers, Want to Visit vs Visited, place panel, "Mark as visited" (one tap = one event, brief disable to prevent double tap), undo last visit
 
 **P1 (should have)**
 7. Follow / unfollow, follower and following lists
@@ -78,7 +78,7 @@ Close Friends, private accounts / follow approval, blocking, notifications, frie
 
 ## UI rules
 - Mobile-first. Bottom nav on mobile (Feed, Map, Post, Profile). Desktop: centered content column.
-- Monochrome interface; food photos keep their colors. The map is the only color exception (grayscale tiles, colored markers).
+- Monochrome interface; food photos keep their colors. The map is the only color exception (original-color tiles, colored markers).
 - Light: bg #FFFFFF, text/icons #171717, secondary #888888, border #EAEAEA.
 - Dark: bg #171717, text #FFFFFF, secondary #999999, border #383838.
 - Every async action needs loading, empty, and error states. Empty feed shows a "find people to follow" prompt.
