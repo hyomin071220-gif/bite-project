@@ -8,10 +8,11 @@ import { fetchGridPage, type GridPost } from '../lib/profile'
 type Props = {
   userId: string
   emptyText: string
+  archived?: boolean // show my archived posts instead
 }
 
 // 3-column photo grid of one user's posts (only those I can see). "Load more" at the end.
-export default function PostGrid({ userId, emptyText }: Props) {
+export default function PostGrid({ userId, emptyText, archived = false }: Props) {
   const t = strings.profile
   const [posts, setPosts] = useState<GridPost[]>([])
   const [cursor, setCursor] = useState<FeedCursor | null>(null)
@@ -23,14 +24,14 @@ export default function PostGrid({ userId, emptyText }: Props) {
   const loadFirst = useCallback(async () => {
     setStatus('loading')
     try {
-      const page = await fetchGridPage(userId, null)
+      const page = await fetchGridPage(userId, null, archived)
       setPosts(page.posts)
       setCursor(page.nextCursor)
       setStatus('ready')
     } catch {
       setStatus('error')
     }
-  }, [userId])
+  }, [userId, archived])
 
   useEffect(() => {
     void loadFirst()
@@ -42,7 +43,7 @@ export default function PostGrid({ userId, emptyText }: Props) {
     setLoadingMore(true)
     setMoreError(false)
     try {
-      const page = await fetchGridPage(userId, cursor)
+      const page = await fetchGridPage(userId, cursor, archived)
       setPosts((list) => [...list, ...page.posts])
       setCursor(page.nextCursor)
     } catch {

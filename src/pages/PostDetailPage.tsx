@@ -75,6 +75,8 @@ export default function PostDetailPage() {
           post={post}
           saved={savedIds.has(post.restaurant.id)}
           onBookmark={() => openSaveSheet(post)}
+          onDeleted={() => navigate(-1)}
+          onArchivedChange={() => {}} // stay here; the card shows the Archived badge
         />
       )}
 

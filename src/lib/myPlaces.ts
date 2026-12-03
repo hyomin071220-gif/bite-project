@@ -55,6 +55,7 @@ export async function undoLastVisit(userId: string, restaurantId: string): Promi
     .select('id')
     .eq('user_id', userId)
     .eq('restaurant_id', restaurantId)
+    .is('archived_at', null) // others never get archived posts; hide my own too
     .order('created_at', { ascending: false })
     .limit(1)
   if (error) throw error

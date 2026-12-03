@@ -17,6 +17,7 @@ type Row = {
   audience: Audience
   created_at: string
   image_path: string
+  archived_at: string | null
   author: { username: string; avatar_path: string | null } | null
   restaurant: { id: string; name: string; branch_name: string | null } | null
   like_count: { count: number }[]
@@ -25,7 +26,7 @@ type Row = {
 
 // Columns needed to show a post card.
 const POST_SELECT =
-  'id, user_id, caption, rating, audience, created_at, image_path, ' +
+  'id, user_id, caption, rating, audience, created_at, image_path, archived_at, ' +
   'author:profiles(username, avatar_path), ' +
   'restaurant:restaurants(id, name, branch_name), ' +
   'like_count:likes(count), comment_count:comments(count)'
@@ -53,6 +54,7 @@ export async function fetchFeedPage(
     .from('posts')
     .select(POST_SELECT)
     .in('user_id', ids)
+    .is('archived_at', null) // my archived posts stay out of the feed
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(FEED_PAGE_SIZE + 1) // one extra row tells us if there is a next page
@@ -119,6 +121,7 @@ async function toFeedPosts(rows: Row[], userId: string): Promise<FeedPost[]> {
     created_at: r.created_at,
     image_path: r.image_path,
     image_url: urls.get(r.image_path) ?? null,
+    archived: r.archived_at !== null,
     author: {
       username: r.author!.username,
       avatar_url: r.author!.avatar_path
@@ -149,6 +152,7 @@ export async function fetchPostById(userId: string, postId: string): Promise<Fee
 const RANGE_LIMIT = 200 // more than anyone posts in a month
 
 // My posts created in [fromIso, toIso), newest first, as full cards (memories calendar).
+// Archived posts are included: the calendar is a private view.
 export async function fetchMyPostsBetween(
   userId: string,
   fromIso: string,

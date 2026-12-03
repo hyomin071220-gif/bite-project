@@ -1,11 +1,15 @@
-import { Bookmark, ImageOff, MapPin, MessageCircle, Heart, Star, Users } from 'lucide-react'
+import { Archive, Bookmark, ImageOff, MapPin, MessageCircle, Heart, Star, Users } from 'lucide-react'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { strings } from '../constants/strings'
+import { useAuth } from '../hooks/useAuth'
 import { useLike } from '../hooks/useLike'
+import { deletePost, setPostArchived } from '../lib/editPost'
 import { aspectOf, photoFrameStyle, type PhotoAspect } from '../lib/photoAspect'
 import { timeAgo } from '../lib/timeAgo'
 import type { FeedPost } from '../lib/types'
+import PostEditForm from './PostEditForm'
+import PostOwnerMenu from './PostOwnerMenu'
 
 const MAX_PHOTO_VH = 55 // photo is never taller than this share of the screen
 
@@ -13,15 +17,68 @@ type Props = {
   post: FeedPost
   saved: boolean // filled bookmark: the place is in at least one of my collections
   onBookmark: () => void // opens the save sheet
+  onDeleted?: (postId: string) => void // after I delete my own post
+  // After I archive / unarchive my post. Without it, an archived card hides itself (feed).
+  onArchivedChange?: (postId: string, archived: boolean) => void
 }
 
 // Feed post: author row -> photo -> place row -> caption/rating -> actions.
-export default function PostCard({ post, saved, onBookmark }: Props) {
+export default function PostCard({
+  post,
+  saved,
+  onBookmark,
+  onDeleted,
+  onArchivedChange,
+}: Props) {
   const t = strings.feed
   const { author, restaurant } = post
   // Shape comes from the loaded photo itself (portrait until it has loaded).
   const [aspect, setAspect] = useState<PhotoAspect>('portrait')
   const like = useLike(post.id, post.liked_by_me, post.like_count)
+
+  // Owner tools: edit caption / rating in place, delete the post.
+  const { session } = useAuth()
+  const isMine = session?.user.id === post.user_id
+  const [details, setDetails] = useState({ caption: post.caption, rating: post.rating })
+  const [editing, setEditing] = useState(false)
+  const [deleting, setDeleting] = useState(false)
+  const [deleted, setDeleted] = useState(false)
+  const [deleteError, setDeleteError] = useState(false)
+  const [archived, setArchived] = useState(post.archived)
+  const [archiveError, setArchiveError] = useState(false)
+
+  async function toggleArchive() {
+    if (deleting) return
+    const next = !archived
+    setDeleting(true) // reuse: disables the menu while saving
+    setArchiveError(false)
+    try {
+      await setPostArchived(post.id, next)
+      setArchived(next)
+      if (onArchivedChange) onArchivedChange(post.id, next)
+      else if (next) setDeleted(true) // feed: archived posts leave the list
+    } catch {
+      setArchiveError(true)
+    } finally {
+      setDeleting(false)
+    }
+  }
+
+  async function remove() {
+    if (deleting || !window.confirm(strings.editPost.deleteConfirm)) return
+    setDeleting(true)
+    setDeleteError(false)
+    try {
+      await deletePost(post.id, post.image_path)
+      setDeleted(true)
+      onDeleted?.(post.id)
+    } catch {
+      setDeleteError(true)
+      setDeleting(false)
+    }
+  }
+
+  if (deleted) return null
 
   return (
     <article className="mx-auto max-w-md border-b border-line pb-5">
@@ -49,11 +106,38 @@ export default function PostCard({ post, saved, onBookmark }: Props) {
           )}
           <span className="truncate font-medium">{author.username}</span>
         </Link>
-        <span className="text-sm text-muted">· {timeAgo(post.created_at)}</span>
-        {post.audience === 'followers' && (
-          <Users size={14} className="ml-auto text-muted" aria-label={t.followersOnly} />
+        <span className="shrink-0 text-sm text-muted">· {timeAgo(post.created_at)}</span>
+        {archived && (
+          <span className="flex shrink-0 items-center gap-1 rounded-full border border-line px-2 text-xs text-muted">
+            <Archive size={12} aria-hidden />
+            {strings.editPost.archivedBadge}
+          </span>
         )}
+        <div className="ml-auto flex items-center gap-2">
+          {post.audience === 'followers' && (
+            <Users size={14} className="text-muted" aria-label={t.followersOnly} />
+          )}
+          {isMine && (
+            <PostOwnerMenu
+              busy={deleting}
+              archived={archived}
+              onToggleArchive={() => void toggleArchive()}
+              onEdit={() => setEditing(true)}
+              onDelete={() => void remove()}
+            />
+          )}
+        </div>
       </div>
+      {deleteError && (
+        <p role="alert" className="mb-2 text-sm text-muted">
+          {strings.editPost.deleteError}
+        </p>
+      )}
+      {archiveError && (
+        <p role="alert" className="mb-2 text-sm text-muted">
+          {strings.editPost.archiveError}
+        </p>
+      )}
 
       {/* 2) Photo: 3:4 or 4:3, sized to fit the screen */}
       {post.image_url ? (
@@ -89,19 +173,35 @@ export default function PostCard({ post, saved, onBookmark }: Props) {
       </div>
 
       {/* 4) Rating + caption */}
-      {post.rating !== null && (
-        <div className="mt-1 flex gap-0.5" aria-label={t.ratingLabel(post.rating)}>
-          {[1, 2, 3, 4, 5].map((n) => (
-            <Star
-              key={n}
-              size={16}
-              className={n <= post.rating! ? 'fill-fg text-fg' : 'text-line'}
-              aria-hidden
-            />
-          ))}
-        </div>
+      {editing ? (
+        <PostEditForm
+          postId={post.id}
+          initial={details}
+          onSaved={(next) => {
+            setDetails(next)
+            setEditing(false)
+          }}
+          onCancel={() => setEditing(false)}
+        />
+      ) : (
+        <>
+          {details.rating !== null && (
+            <div className="mt-1 flex gap-0.5" aria-label={t.ratingLabel(details.rating)}>
+              {[1, 2, 3, 4, 5].map((n) => (
+                <Star
+                  key={n}
+                  size={16}
+                  className={n <= details.rating! ? 'fill-fg text-fg' : 'text-line'}
+                  aria-hidden
+                />
+              ))}
+            </div>
+          )}
+          {details.caption && (
+            <p className="mt-1 whitespace-pre-line break-words">{details.caption}</p>
+          )}
+        </>
       )}
-      {post.caption && <p className="mt-1 whitespace-pre-line break-words">{post.caption}</p>}
 
       {/* 5) Actions */}
       <div className="mt-3 flex items-center gap-4">

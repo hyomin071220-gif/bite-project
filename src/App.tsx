@@ -4,6 +4,7 @@ import StatusScreen from './components/StatusScreen'
 import { strings } from './constants/strings'
 import { useAuth } from './hooks/useAuth'
 import { supabase } from './lib/supabaseClient'
+import ArchivePage from './pages/ArchivePage'
 import AuthPage from './pages/AuthPage'
 import CollectionPage from './pages/CollectionPage'
 import CollectionsPage from './pages/CollectionsPage'
@@ -57,6 +58,7 @@ export default function App() {
         <Route path="/p/:postId" element={<PostDetailPage />} />
         <Route path="/p/:postId/comments" element={<CommentsPage />} />
         <Route path="/p/:postId/likes" element={<LikesPage />} />
+        <Route path="/archive" element={<ArchivePage />} />
         <Route path="/collections" element={<CollectionsPage />} />
         <Route path="/collections/:collectionId" element={<CollectionPage />} />
         <Route path="*" element={<Navigate to="/" replace />} />

@@ -12,19 +12,23 @@ const PROFILE_COLUMNS = 'id, username, bio, avatar_path, created_at'
 export type GridPost = { id: string; image_url: string | null }
 
 // Number of this user's posts that I can see (RLS filters followers-only posts).
+// Archived posts are not counted.
 export async function fetchPostCount(userId: string): Promise<number> {
   const { count, error } = await supabase
     .from('posts')
     .select('id', { count: 'exact', head: true })
     .eq('user_id', userId)
+    .is('archived_at', null)
   if (error) throw error
   return count ?? 0
 }
 
 // One page of a user's posts, newest first, keyset on (created_at, id) like the feed.
+// archived = true lists my archived posts instead (others never get them, RLS).
 export async function fetchGridPage(
   userId: string,
   cursor: FeedCursor | null,
+  archived = false,
 ): Promise<{ posts: GridPost[]; nextCursor: FeedCursor | null }> {
   let query = supabase
     .from('posts')
@@ -33,6 +37,7 @@ export async function fetchGridPage(
     .order('created_at', { ascending: false })
     .order('id', { ascending: false })
     .limit(GRID_PAGE_SIZE + 1)
+  query = archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null)
   if (cursor) {
     query = query.or(
       `created_at.lt."${cursor.created_at}",` +

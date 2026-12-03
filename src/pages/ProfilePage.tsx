@@ -1,6 +1,6 @@
-import { Camera } from 'lucide-react'
+import { Archive, Camera } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
-import { useSearchParams } from 'react-router-dom'
+import { Link, useSearchParams } from 'react-router-dom'
 import FollowStats from '../components/FollowStats'
 import MemoriesCalendar from '../components/MemoriesCalendar'
 import MyPlacesTab from '../components/MyPlacesTab'
@@ -104,7 +104,14 @@ export default function ProfilePage() {
   return (
     <section className="space-y-6">
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">@{profile.username}</h1>
+        <h1 className="min-w-0 flex-1 truncate text-xl font-semibold">@{profile.username}</h1>
+        <Link
+          to="/archive"
+          className="mr-2 flex items-center gap-1 rounded-md border border-line px-3 py-1 text-sm"
+        >
+          <Archive size={14} aria-hidden />
+          {strings.archive.open}
+        </Link>
         <button
           type="button"
           onClick={() => void supabase.auth.signOut()}

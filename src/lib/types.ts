@@ -31,6 +31,7 @@ export type FeedPost = {
   created_at: string
   image_path: string
   image_url: string | null // short-lived signed URL; null if signing failed
+  archived: boolean // only the author ever gets archived posts (RLS)
   author: { username: string; avatar_url: string | null }
   restaurant: { id: string; name: string; branch_name: string | null }
   like_count: number

@@ -220,6 +220,10 @@ export default function MemoriesCalendar({ userId }: { userId: string }) {
               post={p}
               saved={savedIds.has(p.restaurant.id)}
               onBookmark={() => openSaveSheet(p)}
+              onDeleted={(id) => setPosts((list) => list.filter((x) => x.id !== id))}
+              onArchivedChange={(id, archived) =>
+                setPosts((list) => list.map((x) => (x.id === id ? { ...x, archived } : x)))
+              }
             />
           ))}
         </BottomSheet>
