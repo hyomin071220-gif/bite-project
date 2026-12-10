@@ -5,6 +5,15 @@ import type { Restaurant } from '../lib/types'
 // Loaded once per app session and shared by every component that needs it.
 let cache: Restaurant[] | null = null
 let pending: Promise<Restaurant[]> | null = null
+const listeners = new Set<(list: Restaurant[]) => void>()
+
+// Adds a newly created place to the shared list, so every open search sees it.
+export function addRestaurantToCache(place: Restaurant) {
+  if (!cache) return // not loaded yet: the next load will include it
+  if (cache.some((r) => r.id === place.id)) return
+  cache = [...cache, place].sort((a, b) => a.name.localeCompare(b.name))
+  listeners.forEach((fn) => fn(cache!))
+}
 
 async function fetchAll(): Promise<Restaurant[]> {
   const { data, error } = await supabase
@@ -39,6 +48,13 @@ export function useRestaurants() {
   const [restaurants, setRestaurants] = useState<Restaurant[]>(cache ?? [])
   const [loading, setLoading] = useState(cache === null)
   const [error, setError] = useState(false)
+
+  useEffect(() => {
+    listeners.add(setRestaurants)
+    return () => {
+      listeners.delete(setRestaurants)
+    }
+  }, [])
 
   useEffect(() => {
     if (cache) return

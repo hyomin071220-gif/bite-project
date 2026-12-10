@@ -1,21 +1,29 @@
-import { MapPin, Search } from 'lucide-react'
+import { MapPin, Plus, Search } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { strings } from '../constants/strings'
 import { useRestaurants } from '../hooks/useRestaurants'
 import { searchRestaurants } from '../lib/searchRestaurants'
 import type { Restaurant } from '../lib/types'
+import AddPlaceSheet from './AddPlaceSheet'
 
 type Props = {
   // Called when a result is tapped. Without it, results are not clickable.
   onSelect?: (restaurant: Restaurant) => void
   autoFocus?: boolean
   compact?: boolean // no hint text, short scrollable result list (Post page)
+  allowAdd?: boolean // show "Add a place" after typing; the new place goes to onSelect
 }
 
 // Search box + live results. Reused by the Search page and the Post page.
-export default function RestaurantSearch({ onSelect, autoFocus, compact = false }: Props) {
+export default function RestaurantSearch({
+  onSelect,
+  autoFocus,
+  compact = false,
+  allowAdd = false,
+}: Props) {
   const { restaurants, loading, error, retry } = useRestaurants()
   const [query, setQuery] = useState('')
+  const [adding, setAdding] = useState(false)
   const t = strings.search
 
   const results = useMemo(() => searchRestaurants(restaurants, query), [restaurants, query])
@@ -73,7 +81,29 @@ export default function RestaurantSearch({ onSelect, autoFocus, compact = false 
             ))}
           </ul>
         )}
+
+        {allowAdd && onSelect && !loading && !error && hasQuery && (
+          <button
+            type="button"
+            onClick={() => setAdding(true)}
+            className="flex w-full items-center gap-3 border-t border-line py-3 text-left font-medium"
+          >
+            <Plus size={18} className="shrink-0" aria-hidden />
+            {strings.addPlace.openButton}
+          </button>
+        )}
       </div>
+
+      {adding && onSelect && (
+        <AddPlaceSheet
+          initialName={query.trim()}
+          onClose={() => setAdding(false)}
+          onDone={(place) => {
+            setAdding(false)
+            onSelect(place)
+          }}
+        />
+      )}
     </div>
   )
 }

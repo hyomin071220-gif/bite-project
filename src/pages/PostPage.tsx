@@ -231,7 +231,7 @@ export default function PostPage() {
               </button>
             </div>
           ) : (
-            <RestaurantSearch onSelect={setPlace} compact />
+            <RestaurantSearch onSelect={setPlace} compact allowAdd />
           )}
         </div>
 
