@@ -79,7 +79,8 @@ Close Friends, private accounts / follow approval, blocking, notifications, frie
 ## UI rules
 - Mobile-first. Bottom nav on mobile (Feed, Map, Post, Profile). Desktop: centered content column.
 - Monochrome interface; food photos keep their colors. The map is the only color exception (original-color tiles, colored markers).
-- Light: bg #FFFFFF, text/icons #171717, secondary #888888, border #EAEAEA.
+- Light: bg #FFFFFF, text/icons #111111, secondary #8E8E93, border #EAEAE6, inactive tab icons #A1A1AA.
+- Fonts: Plus Jakarta Sans (Latin + numbers) with Pretendard (Korean), loaded from free CDNs. Icons use strokeWidth 2.2+.
 - Dark: bg #171717, text #FFFFFF, secondary #999999, border #383838.
 - Every async action needs loading, empty, and error states. Empty feed shows a "find people to follow" prompt.
 - OSM tiles: standard HTTPS URL with attribution, never bulk download, do not strip Referer.

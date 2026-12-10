@@ -73,6 +73,10 @@ export const strings = {
     viewComments: (n: number) => (n === 1 ? 'View 1 comment' : `View all ${n} comments`),
     bookmark: 'Save place',
     bookmarkSaved: 'Saved. Change collections',
+    orderTipShow: 'Show order tip',
+    orderTipHide: 'Hide order tip',
+    orderTipBadge: 'TIP',
+    orderTipTitle: 'Order tip',
   },
   map: {
     attribution:
@@ -162,6 +166,8 @@ export const strings = {
     changePlace: 'Change place',
     caption: 'One-line review (optional)',
     captionPlaceholder: 'One line about it…',
+    orderTip: 'Order tip / recommended menu (optional)',
+    orderTipPlaceholder: 'Drop the best menu combo...',
     rating: 'Rating (optional)',
     ratingStar: (n: number) => `${n} star${n === 1 ? '' : 's'}`,
     audience: 'Who can see this',

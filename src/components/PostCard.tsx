@@ -1,5 +1,15 @@
-import { Archive, Bookmark, ImageOff, MapPin, MessageCircle, Heart, Star, Users } from 'lucide-react'
-import { useState } from 'react'
+import {
+  Archive,
+  Bookmark,
+  ImageOff,
+  MapPin,
+  MessageCircle,
+  Heart,
+  ReceiptText,
+  Star,
+  Users,
+} from 'lucide-react'
+import { useId, useState } from 'react'
 import { Link } from 'react-router-dom'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
@@ -46,6 +56,9 @@ export default function PostCard({
   const [deleteError, setDeleteError] = useState(false)
   const [archived, setArchived] = useState(post.archived)
   const [archiveError, setArchiveError] = useState(false)
+  // Order tip stays hidden until the reader taps the receipt icon.
+  const [tipOpen, setTipOpen] = useState(false)
+  const tipId = useId()
 
   async function toggleArchive() {
     if (deleting) return
@@ -217,6 +230,26 @@ export default function PostCard({
         <Link to={`/p/${post.id}/comments`} aria-label={t.comment}>
           <MessageCircle size={24} strokeWidth={2.2} aria-hidden />
         </Link>
+        {post.order_tip && (
+          <button
+            type="button"
+            onClick={() => setTipOpen((open) => !open)}
+            aria-label={tipOpen ? t.orderTipHide : t.orderTipShow}
+            aria-expanded={tipOpen}
+            aria-controls={tipId}
+            className="flex items-center gap-1"
+          >
+            <ReceiptText size={24} strokeWidth={2.2} aria-hidden />
+            <span
+              className={`rounded-full border px-1.5 text-[10px] font-bold leading-4 tracking-wide ${
+                tipOpen ? 'border-fg bg-fg text-bg' : 'border-fg text-fg'
+              }`}
+              aria-hidden
+            >
+              {t.orderTipBadge}
+            </span>
+          </button>
+        )}
         <button
           type="button"
           onClick={onBookmark}
@@ -227,6 +260,28 @@ export default function PostCard({
           <Bookmark size={24} strokeWidth={2.2} className={saved ? 'fill-fg' : ''} aria-hidden />
         </button>
       </div>
+      {/* 5b) Order tip: receipt-style box that slides open (grid rows 0fr -> 1fr) */}
+      {post.order_tip && (
+        <div
+          id={tipId}
+          className={`grid transition-[grid-template-rows,opacity] duration-300 ease-out motion-reduce:transition-none ${
+            tipOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+          }`}
+          inert={!tipOpen}
+        >
+          <div className="overflow-hidden">
+            <div className="mt-3 rounded-xl border border-dashed border-muted bg-soft px-4 py-3 font-mono">
+              <p className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-widest text-muted">
+                <ReceiptText size={14} strokeWidth={2.2} aria-hidden />
+                {t.orderTipTitle}
+              </p>
+              <p className="mt-2 whitespace-pre-line break-words text-sm text-fg">
+                {post.order_tip}
+              </p>
+            </div>
+          </div>
+        </div>
+      )}
       {/* 6) Like count + comment link */}
       {like.count > 0 && (
         <Link to={`/p/${post.id}/likes`} className="mt-2 block text-sm font-semibold">

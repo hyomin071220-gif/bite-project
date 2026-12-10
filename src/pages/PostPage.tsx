@@ -5,7 +5,7 @@ import CameraCapture from '../components/CameraCapture'
 import RestaurantSearch from '../components/RestaurantSearch'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
-import { MAX_CAPTION_LENGTH, publishPost, type PublishStep } from '../lib/createPost'
+import { MAX_CAPTION_LENGTH, MAX_ORDER_TIP_LENGTH, publishPost, type PublishStep } from '../lib/createPost'
 import { checkImageFile, compressImage } from '../lib/imageCompression'
 import { photoFrameStyle, type PhotoAspect } from '../lib/photoAspect'
 import type { Audience, Restaurant } from '../lib/types'
@@ -36,6 +36,7 @@ export default function PostPage() {
   const [previewUrl, setPreviewUrl] = useState<string | null>(null)
   const [place, setPlace] = useState<Restaurant | null>(null)
   const [caption, setCaption] = useState('')
+  const [orderTip, setOrderTip] = useState('')
   const [rating, setRating] = useState<number | null>(null)
   const [audience, setAudience] = useState<Audience>('public')
   const [status, setStatus] = useState<Status>('idle')
@@ -99,6 +100,7 @@ export default function PostPage() {
           restaurantId: place.id,
           image,
           caption,
+          orderTip,
           rating,
           audience,
         },
@@ -133,6 +135,7 @@ export default function PostPage() {
     setPreviewUrl(null)
     setPlace(null)
     setCaption('')
+    setOrderTip('')
     setRating(null)
     setAudience('public')
     setError(null)
@@ -267,6 +270,18 @@ export default function PostPage() {
           aria-label={t.caption}
           disabled={busy}
           className="w-full rounded-full border border-line px-4 py-2.5 outline-none focus:border-fg"
+        />
+
+        {/* 3b) Optional order tip / recommended menu */}
+        <textarea
+          value={orderTip}
+          onChange={(e) => setOrderTip(e.target.value)}
+          maxLength={MAX_ORDER_TIP_LENGTH}
+          placeholder={t.orderTipPlaceholder}
+          aria-label={t.orderTip}
+          disabled={busy}
+          rows={2}
+          className="w-full resize-none rounded-2xl border border-line px-4 py-2.5 outline-none focus:border-fg"
         />
 
         {/* 4) Audience pills + publish */}

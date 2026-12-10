@@ -1,13 +1,14 @@
 @import 'tailwindcss';
 
 /* Monochrome palette (light mode). Use as bg-bg, text-fg, text-muted, border-line.
-   subtle = inactive tab icons. */
+   subtle = inactive tab icons; soft = light fill behind small boxes. */
 @theme {
   --color-bg: #ffffff;
   --color-fg: #111111;
   --color-muted: #8e8e93;
   --color-line: #eaeae6;
   --color-subtle: #a1a1aa;
+  --color-soft: #f7f7f5; /* light fill, e.g. the order-tip receipt box */
 
   /* Latin + numbers use Plus Jakarta Sans; Korean falls back to Pretendard. */
   --font-sans: 'Plus Jakarta Sans', 'Pretendard Variable', Pretendard, system-ui, sans-serif;

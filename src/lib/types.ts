@@ -26,6 +26,7 @@ export type FeedPost = {
   id: string
   user_id: string
   caption: string | null
+  order_tip: string | null // order tip / recommended menu; null = none
   rating: number | null
   audience: Audience
   created_at: string

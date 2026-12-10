@@ -3,12 +3,14 @@ import type { Audience } from './types'
 
 export const POST_PHOTO_BUCKET = 'post-photos'
 export const MAX_CAPTION_LENGTH = 500
+export const MAX_ORDER_TIP_LENGTH = 300
 
 export type NewPost = {
   userId: string
   restaurantId: string
   image: Blob // already compressed JPEG
   caption: string
+  orderTip: string // empty = no tip
   rating: number | null
   audience: Audience
 }
@@ -33,6 +35,7 @@ export async function publishPost(
 
   onStep('saving')
   const caption = post.caption.trim()
+  const orderTip = post.orderTip.trim()
   const { data, error: insertError } = await supabase
     .from('posts')
     .insert({
@@ -40,6 +43,7 @@ export async function publishPost(
       restaurant_id: post.restaurantId,
       image_path: path, // storage path, never a public URL
       caption: caption === '' ? null : caption,
+      order_tip: orderTip === '' ? null : orderTip, // only saved when written
       rating: post.rating,
       audience: post.audience,
     })
