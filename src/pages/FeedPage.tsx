@@ -34,9 +34,9 @@ export default function FeedPage() {
   return (
     <section>
       <div className="flex items-center justify-between">
-        <h1 className="text-xl font-semibold">{strings.pages.feedTitle}</h1>
+        <h1 className="text-xl font-bold">{strings.pages.feedTitle}</h1>
         <Link to="/search" aria-label={strings.search.title} className="p-1">
-          <Search size={22} />
+          <Search size={22} strokeWidth={2.2} />
         </Link>
       </div>
 

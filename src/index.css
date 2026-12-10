@@ -1,11 +1,16 @@
 @import 'tailwindcss';
 
-/* Monochrome palette (light mode). Use as bg-bg, text-fg, text-muted, border-line. */
+/* Monochrome palette (light mode). Use as bg-bg, text-fg, text-muted, border-line.
+   subtle = inactive tab icons. */
 @theme {
   --color-bg: #ffffff;
-  --color-fg: #171717;
-  --color-muted: #888888;
-  --color-line: #eaeaea;
+  --color-fg: #111111;
+  --color-muted: #8e8e93;
+  --color-line: #eaeae6;
+  --color-subtle: #a1a1aa;
+
+  /* Latin + numbers use Plus Jakarta Sans; Korean falls back to Pretendard. */
+  --font-sans: 'Plus Jakarta Sans', 'Pretendard Variable', Pretendard, system-ui, sans-serif;
 
   /* Bottom sheet slides up; backdrop and toast fade in. */
   --animate-sheet-up: sheet-up 220ms ease-out;

@@ -104,9 +104,9 @@ export default function PostCard({
               {author.username.charAt(0)}
             </span>
           )}
-          <span className="truncate font-medium">{author.username}</span>
+          <span className="truncate font-bold text-fg">{author.username}</span>
         </Link>
-        <span className="shrink-0 text-sm text-muted">· {timeAgo(post.created_at)}</span>
+        <span className="shrink-0 text-xs font-medium text-muted">· {timeAgo(post.created_at)}</span>
         {archived && (
           <span className="flex shrink-0 items-center gap-1 rounded-full border border-line px-2 text-xs text-muted">
             <Archive size={12} aria-hidden />
@@ -115,7 +115,7 @@ export default function PostCard({
         )}
         <div className="ml-auto flex items-center gap-2">
           {post.audience === 'followers' && (
-            <Users size={14} className="text-muted" aria-label={t.followersOnly} />
+            <Users size={14} strokeWidth={2.2} className="text-muted" aria-label={t.followersOnly} />
           )}
           {isMine && (
             <PostOwnerMenu
@@ -163,11 +163,11 @@ export default function PostCard({
 
       {/* 3) Place, directly under the photo */}
       <div className="mt-3 flex items-center gap-1.5">
-        <MapPin size={18} className="shrink-0" aria-hidden />
-        <p className="truncate text-lg font-semibold">
+        <MapPin size={18} strokeWidth={2.2} className="shrink-0" aria-hidden />
+        <p className="truncate text-lg font-bold text-fg">
           {restaurant.name}
           {restaurant.branch_name && (
-            <span className="font-normal text-muted"> · {restaurant.branch_name}</span>
+            <span className="text-sm font-medium text-muted"> · {restaurant.branch_name}</span>
           )}
         </p>
       </div>
@@ -191,6 +191,7 @@ export default function PostCard({
                 <Star
                   key={n}
                   size={16}
+                  strokeWidth={2.2}
                   className={n <= details.rating! ? 'fill-fg text-fg' : 'text-line'}
                   aria-hidden
                 />
@@ -211,10 +212,10 @@ export default function PostCard({
           aria-label={like.liked ? t.unlike : t.like}
           aria-pressed={like.liked}
         >
-          <Heart size={24} className={like.liked ? 'fill-fg' : ''} aria-hidden />
+          <Heart size={24} strokeWidth={2.2} className={like.liked ? 'fill-fg' : ''} aria-hidden />
         </button>
         <Link to={`/p/${post.id}/comments`} aria-label={t.comment}>
-          <MessageCircle size={24} aria-hidden />
+          <MessageCircle size={24} strokeWidth={2.2} aria-hidden />
         </Link>
         <button
           type="button"
@@ -223,7 +224,7 @@ export default function PostCard({
           aria-haspopup="dialog"
           className="ml-auto"
         >
-          <Bookmark size={24} className={saved ? 'fill-fg' : ''} aria-hidden />
+          <Bookmark size={24} strokeWidth={2.2} className={saved ? 'fill-fg' : ''} aria-hidden />
         </button>
       </div>
       {/* 6) Like count + comment link */}
@@ -233,7 +234,7 @@ export default function PostCard({
         </Link>
       )}
       {post.comment_count > 0 && (
-        <Link to={`/p/${post.id}/comments`} className="mt-1 block text-sm text-muted">
+        <Link to={`/p/${post.id}/comments`} className="mt-1 block text-xs font-medium text-muted">
           {t.viewComments(post.comment_count)}
         </Link>
       )}

@@ -20,13 +20,13 @@ export default function BottomNav() {
               end={to === '/'}
               className={({ isActive }) =>
                 `flex flex-col items-center gap-1 px-4 py-2 text-xs ${
-                  isActive ? 'text-fg' : 'text-muted'
+                  isActive ? 'font-semibold text-fg' : 'text-subtle'
                 }`
               }
             >
               {({ isActive }) => (
                 <>
-                  <Icon size={24} strokeWidth={isActive ? 2.25 : 1.5} />
+                  <Icon size={24} strokeWidth={isActive ? 2.6 : 2.2} />
                   <span>{label}</span>
                 </>
               )}
