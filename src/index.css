@@ -1,5 +1,8 @@
 @import 'tailwindcss';
 
+/* Dark mode is a class on <html> (set by src/lib/theme.ts), not the OS setting. */
+@custom-variant dark (&:where(.dark, .dark *));
+
 /* Monochrome palette (light mode). Use as bg-bg, text-fg, text-muted, border-line.
    subtle = inactive tab icons; soft = light fill behind small boxes. */
 @theme {
@@ -34,6 +37,17 @@
       opacity: 1;
     }
   }
+}
+
+/* Dark mode: same token names, darker values, so every bg-bg / text-fg / border-line follows. */
+.dark {
+  --color-bg: #0d0d0d;
+  --color-fg: #f5f5f5;
+  --color-muted: #8e8e93;
+  --color-line: #2c2c2e;
+  --color-subtle: #636366;
+  --color-soft: #1a1a1a;
+  color-scheme: dark; /* dark scrollbars and form controls */
 }
 
 body {

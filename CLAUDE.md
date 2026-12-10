@@ -81,7 +81,7 @@ Close Friends, private accounts / follow approval, blocking, notifications, frie
 - Monochrome interface; food photos keep their colors. The map is the only color exception (original-color tiles, colored markers).
 - Light: bg #FFFFFF, text/icons #111111, secondary #8E8E93, border #EAEAE6, inactive tab icons #A1A1AA.
 - Fonts: Plus Jakarta Sans (Latin + numbers) with Pretendard (Korean), loaded from free CDNs. Icons use strokeWidth 2.2+.
-- Dark: bg #171717, text #FFFFFF, secondary #999999, border #383838.
+- Dark: bg #0D0D0D, text #F5F5F5, secondary #8E8E93, border #2C2C2E, inactive tab icons #636366, soft fill #1A1A1A. Toggle on Profile, saved in localStorage (`bite-theme`), class `dark` on <html>.
 - Every async action needs loading, empty, and error states. Empty feed shows a "find people to follow" prompt.
 - OSM tiles: standard HTTPS URL with attribution, never bulk download, do not strip Referer.
 

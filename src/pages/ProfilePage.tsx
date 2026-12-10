@@ -1,4 +1,4 @@
-import { Archive, Camera } from 'lucide-react'
+import { Archive, Camera, Moon, Sun } from 'lucide-react'
 import { useEffect, useRef, useState, type ChangeEvent } from 'react'
 import { Link, useSearchParams } from 'react-router-dom'
 import FollowStats from '../components/FollowStats'
@@ -8,6 +8,7 @@ import PostGrid from '../components/PostGrid'
 import UserAvatar from '../components/UserAvatar'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
+import { useTheme } from '../hooks/useTheme'
 import { avatarUrl, fetchFollowCounts, type FollowCounts } from '../lib/follows'
 import { checkImageFile } from '../lib/imageCompression'
 import { fetchPostCount, uploadAvatar } from '../lib/profile'
@@ -20,6 +21,8 @@ const BIO_MAX = 160
 
 export default function ProfilePage() {
   const { profile, setProfile } = useAuth()
+  const { theme, setTheme } = useTheme()
+  const isDark = theme === 'dark'
   const [editing, setEditing] = useState(false)
   const [bio, setBio] = useState('')
   const [saving, setSaving] = useState(false)
@@ -201,6 +204,38 @@ export default function ProfilePage() {
             {profile.bio ?? strings.profile.noBio}
           </p>
         )}
+      </div>
+
+      {/* Theme: Light / Dark switch (saved in this browser) */}
+      <div className="flex items-center justify-between">
+        <span className="flex items-center gap-2 text-sm font-medium">
+          {isDark ? (
+            <Moon size={16} strokeWidth={2.2} aria-hidden />
+          ) : (
+            <Sun size={16} strokeWidth={2.2} aria-hidden />
+          )}
+          {strings.profile.theme}
+          <span className="font-normal text-muted">
+            ({isDark ? strings.profile.themeDark : strings.profile.themeLight})
+          </span>
+        </span>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={isDark}
+          aria-label={strings.profile.themeDarkToggle}
+          onClick={() => setTheme(isDark ? 'light' : 'dark')}
+          className={`relative h-7 w-12 shrink-0 rounded-full border transition-colors ${
+            isDark ? 'border-fg bg-fg' : 'border-line bg-line'
+          }`}
+        >
+          <span
+            className={`absolute top-0.5 left-0.5 h-5.5 w-5.5 rounded-full bg-bg shadow transition-transform motion-reduce:transition-none ${
+              isDark ? 'translate-x-5' : ''
+            }`}
+            aria-hidden
+          />
+        </button>
       </div>
 
       <div>

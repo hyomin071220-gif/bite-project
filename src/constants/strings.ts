@@ -232,6 +232,10 @@ export const strings = {
     manageCollections: 'Manage',
     visitedTitle: (n: number) => `Visited places (${n})`,
     visitedEmpty: 'No visits yet. Tap "Mark as visited" on the map.',
+    theme: 'Theme',
+    themeLight: 'Light',
+    themeDark: 'Dark',
+    themeDarkToggle: 'Dark mode',
   },
   follow: {
     follow: 'Follow',

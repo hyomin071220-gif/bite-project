@@ -5,6 +5,12 @@
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>BITE</title>
+    <!-- Apply the saved theme before the page paints (key: src/lib/theme.ts). -->
+    <script>
+      try {
+        if (localStorage.getItem('bite-theme') === 'dark') document.documentElement.classList.add('dark')
+      } catch (e) {}
+    </script>
     <!-- Fonts: Plus Jakarta Sans (Latin + numbers), Pretendard (Korean). Both free (OFL). -->
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
