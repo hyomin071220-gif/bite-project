@@ -1,5 +1,6 @@
 import { POST_PHOTO_BUCKET } from './createPost'
 import { supabase } from './supabaseClient'
+import type { Badge } from './badges'
 import type { Audience, FeedPost } from './types'
 
 export const FEED_PAGE_SIZE = 10
@@ -14,6 +15,7 @@ type Row = {
   user_id: string
   caption: string | null
   order_tip: string | null
+  badge: Badge | null
   rating: number | null
   audience: Audience
   created_at: string
@@ -27,7 +29,7 @@ type Row = {
 
 // Columns needed to show a post card.
 const POST_SELECT =
-  'id, user_id, caption, order_tip, rating, audience, created_at, image_path, archived_at, ' +
+  'id, user_id, caption, order_tip, badge, rating, audience, created_at, image_path, archived_at, ' +
   'author:profiles(username, avatar_path), ' +
   'restaurant:restaurants(id, name, branch_name), ' +
   'like_count:likes(count), comment_count:comments(count)'
@@ -118,6 +120,7 @@ async function toFeedPosts(rows: Row[], userId: string): Promise<FeedPost[]> {
     user_id: r.user_id,
     caption: r.caption,
     order_tip: r.order_tip,
+    badge: r.badge,
     rating: r.rating,
     audience: r.audience,
     created_at: r.created_at,

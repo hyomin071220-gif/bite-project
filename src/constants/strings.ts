@@ -159,6 +159,15 @@ export const strings = {
     useExisting: 'Use this',
     addAnyway: 'Add anyway',
   },
+  // Stamp badges (shown as-is on the post form and on the feed photo).
+  // The feed photo shows only the emoji; the post form shows emoji + text.
+  badges: {
+    must_go: { emoji: '🔥', text: 'MUST-GO' },
+    first_visit: { emoji: '🆕', text: '1ST VISIT' },
+    worth_it: { emoji: '💸', text: 'WORTH IT' },
+    vibe_check: { emoji: '✨', text: 'VIBE CHECK' },
+    skip: { emoji: '⚠️', text: 'SKIP / MEH' },
+  },
   post: {
     photoHint: 'JPEG, PNG or WebP, up to 20 MB.',
     photoPreviewAlt: 'Selected photo',
@@ -166,6 +175,7 @@ export const strings = {
     changePlace: 'Change place',
     caption: 'One-line review (optional)',
     captionPlaceholder: 'One line about it…',
+    badge: 'STAMP / VIBE (OPTIONAL)',
     orderTip: 'Order tip / recommended menu (optional)',
     orderTipPlaceholder: 'Drop the best menu combo...',
     rating: 'Rating (optional)',

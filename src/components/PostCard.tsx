@@ -15,6 +15,7 @@ import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
 import { useLike } from '../hooks/useLike'
 import { deletePost, setPostArchived } from '../lib/editPost'
+import { badgeEmoji, badgeLabel } from '../lib/badges'
 import { aspectOf, photoFrameStyle, type PhotoAspect } from '../lib/photoAspect'
 import { timeAgo } from '../lib/timeAgo'
 import type { FeedPost } from '../lib/types'
@@ -154,16 +155,28 @@ export default function PostCard({
 
       {/* 2) Photo: 3:4 or 4:3, sized to fit the screen */}
       {post.image_url ? (
-        <img
-          src={post.image_url}
-          alt={t.photoAlt(restaurant.name)}
-          loading="lazy"
-          onLoad={(e) =>
-            setAspect(aspectOf(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))
-          }
-          style={photoFrameStyle(aspect, MAX_PHOTO_VH)}
-          className="mx-auto block w-full rounded-2xl bg-line object-cover"
-        />
+        <div style={photoFrameStyle(aspect, MAX_PHOTO_VH)} className="relative mx-auto w-full">
+          <img
+            src={post.image_url}
+            alt={t.photoAlt(restaurant.name)}
+            loading="lazy"
+            onLoad={(e) =>
+              setAspect(aspectOf(e.currentTarget.naturalWidth, e.currentTarget.naturalHeight))
+            }
+            className="block h-full w-full rounded-2xl bg-line object-cover"
+          />
+          {/* Stamp badge: emoji only on a dark blur circle, readable on any photo in both themes */}
+          {post.badge && (
+            <span
+              role="img"
+              aria-label={badgeLabel(post.badge)}
+              title={badgeLabel(post.badge)}
+              className="absolute right-3 bottom-3 flex h-8 w-8 items-center justify-center rounded-full border border-white/15 bg-[rgba(17,17,17,0.72)] text-base leading-none backdrop-blur-[8px]"
+            >
+              {badgeEmoji(post.badge)}
+            </span>
+          )}
+        </div>
       ) : (
         <div
           style={photoFrameStyle('portrait', MAX_PHOTO_VH)}

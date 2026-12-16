@@ -1,3 +1,5 @@
+import type { Badge } from './badges'
+
 // Row shapes used in the app (subset of DB columns).
 export type Profile = {
   id: string
@@ -27,6 +29,7 @@ export type FeedPost = {
   user_id: string
   caption: string | null
   order_tip: string | null // order tip / recommended menu; null = none
+  badge: Badge | null // stamp shown on the photo; null = none
   rating: number | null
   audience: Audience
   created_at: string

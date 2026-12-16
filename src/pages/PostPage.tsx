@@ -5,6 +5,7 @@ import CameraCapture from '../components/CameraCapture'
 import RestaurantSearch from '../components/RestaurantSearch'
 import { strings } from '../constants/strings'
 import { useAuth } from '../hooks/useAuth'
+import { BADGES, badgeLabel, type Badge } from '../lib/badges'
 import { MAX_CAPTION_LENGTH, MAX_ORDER_TIP_LENGTH, publishPost, type PublishStep } from '../lib/createPost'
 import { checkImageFile, compressImage } from '../lib/imageCompression'
 import { photoFrameStyle, type PhotoAspect } from '../lib/photoAspect'
@@ -37,6 +38,7 @@ export default function PostPage() {
   const [place, setPlace] = useState<Restaurant | null>(null)
   const [caption, setCaption] = useState('')
   const [orderTip, setOrderTip] = useState('')
+  const [badge, setBadge] = useState<Badge | null>(null)
   const [rating, setRating] = useState<number | null>(null)
   const [audience, setAudience] = useState<Audience>('public')
   const [status, setStatus] = useState<Status>('idle')
@@ -101,6 +103,7 @@ export default function PostPage() {
           image,
           caption,
           orderTip,
+          badge,
           rating,
           audience,
         },
@@ -136,6 +139,7 @@ export default function PostPage() {
     setPlace(null)
     setCaption('')
     setOrderTip('')
+    setBadge(null)
     setRating(null)
     setAudience('public')
     setError(null)
@@ -271,6 +275,29 @@ export default function PostPage() {
           disabled={busy}
           className="w-full rounded-full border border-line px-4 py-2.5 outline-none focus:border-fg"
         />
+
+        {/* 3a) Optional stamp badge: single choice, tap the active chip again to clear */}
+        <div>
+          <p id="badge-label" className="mb-2 text-xs font-bold tracking-wide text-muted">
+            {t.badge}
+          </p>
+          <div className="flex flex-wrap gap-2" role="group" aria-labelledby="badge-label">
+            {BADGES.map((key) => (
+              <button
+                key={key}
+                type="button"
+                onClick={() => setBadge(badge === key ? null : key)}
+                disabled={busy}
+                aria-pressed={badge === key}
+                className={`rounded-full border px-3.5 py-1.5 text-xs font-bold tracking-wide transition active:scale-95 ${
+                  badge === key ? 'border-fg bg-fg text-bg' : 'border-line text-fg'
+                }`}
+              >
+                {badgeLabel(key)}
+              </button>
+            ))}
+          </div>
+        </div>
 
         {/* 3b) Optional order tip / recommended menu */}
         <textarea
