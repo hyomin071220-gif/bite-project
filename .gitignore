@@ -14,3 +14,6 @@ dist-ssr
 .vscode/*
 !.vscode/extensions.json
 .idea
+
+# Demo photos (personal photos, not committed)
+demo-photos/

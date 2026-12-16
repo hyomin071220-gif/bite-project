@@ -1,0 +1,185 @@
+// Demo data seeder (CLAUDE.md "Demo data"): 3 demo accounts with mutual follows and ~15 posts.
+//
+// Uses ONLY the public anon key and signs in as each demo account, so every write goes
+// through the same RLS policies as the app. Safe to run again: posts whose photo was
+// already uploaded are skipped, and duplicate follows / likes are ignored.
+//
+// Setup:
+// 1. Create the 3 demo accounts in the app (sign up with username), then put in .env.demo.local:
+//      DEMO_A_EMAIL=...  DEMO_A_PASSWORD=...
+//      DEMO_B_EMAIL=...  DEMO_B_PASSWORD=...
+//      DEMO_C_EMAIL=...  DEMO_C_PASSWORD=...
+// 2. Put your own (or free-licensed) photos in demo-photos/ and describe the posts in
+//    demo-photos/posts.json (copy scripts/demo-posts.example.json).
+// 3. npm run seed:demo
+//
+// Photos are center-cropped to 3:4 (portrait) or 4:3 (landscape) and resized to JPEG with
+// macOS `sips` (built in, no extra package), like the in-app compression.
+
+import { createClient } from '@supabase/supabase-js'
+import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
+import { execFileSync } from 'node:child_process'
+import { join, basename, extname } from 'node:path'
+import { tmpdir } from 'node:os'
+
+const URL = process.env.VITE_SUPABASE_URL
+const KEY = process.env.VITE_SUPABASE_ANON_KEY
+const BUCKET = 'post-photos'
+const PHOTO_DIR = 'demo-photos'
+const MANIFEST = join(PHOTO_DIR, 'posts.json')
+const MAX_EDGE = 1440
+const MAX_BYTES = 5 * 1024 * 1024
+const ACCOUNTS = ['A', 'B', 'C']
+
+const missing = ['VITE_SUPABASE_URL', 'VITE_SUPABASE_ANON_KEY']
+  .concat(ACCOUNTS.flatMap((u) => [`DEMO_${u}_EMAIL`, `DEMO_${u}_PASSWORD`]))
+  .filter((k) => !process.env[k])
+if (missing.length) {
+  console.error(`Missing env vars: ${missing.join(', ')}\nSee the top of scripts/seed-demo.mjs.`)
+  process.exit(2)
+}
+if (!existsSync(MANIFEST)) {
+  console.error(`${MANIFEST} not found. Copy scripts/demo-posts.example.json there and edit it.`)
+  process.exit(2)
+}
+
+const posts = JSON.parse(readFileSync(MANIFEST, 'utf8'))
+const DUPLICATE = '23505' // unique_violation
+
+async function signIn(label) {
+  const client = createClient(URL, KEY, { auth: { persistSession: false, autoRefreshToken: false } })
+  const { data, error } = await client.auth.signInWithPassword({
+    email: process.env[`DEMO_${label}_EMAIL`],
+    password: process.env[`DEMO_${label}_PASSWORD`],
+  })
+  if (error) throw new Error(`Sign-in failed for demo account ${label}: ${error.message}`)
+  return { client, id: data.user.id }
+}
+
+// Center-crop to 3:4 or 4:3 and resize to a JPEG in tmpDir. Returns the JPEG bytes.
+function preparePhoto(file, tmpDir) {
+  const info = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file], { encoding: 'utf8' })
+  const w = Number(/pixelWidth: (\d+)/.exec(info)?.[1])
+  const h = Number(/pixelHeight: (\d+)/.exec(info)?.[1])
+  if (!w || !h) throw new Error(`Cannot read image size of ${file}`)
+  const ratio = w > h ? 4 / 3 : 3 / 4
+  let cw = w
+  let ch = h
+  if (w / h > ratio) cw = Math.round(h * ratio)
+  else ch = Math.round(w / ratio)
+  const out = join(tmpDir, `${basename(file, extname(file))}.jpg`)
+  execFileSync('sips', [
+    '-s', 'format', 'jpeg', '-s', 'formatOptions', '80',
+    '--cropToHeightWidth', String(ch), String(cw),
+    '-Z', String(MAX_EDGE),
+    file, '--out', out,
+  ], { stdio: 'ignore' })
+  const bytes = readFileSync(out)
+  if (bytes.length > MAX_BYTES) throw new Error(`${file} is still larger than 5 MB after resizing`)
+  return bytes
+}
+
+async function main() {
+  const users = {}
+  for (const label of ACCOUNTS) users[label] = await signIn(label)
+  console.log('Signed in as A, B, C')
+
+  // Mutual follows (A<->B, A<->C, B<->C).
+  for (const f of ACCOUNTS) {
+    for (const t of ACCOUNTS) {
+      if (f === t) continue
+      const { error } = await users[f].client
+        .from('follows')
+        .insert({ follower_id: users[f].id, following_id: users[t].id })
+      if (error && error.code !== DUPLICATE) throw new Error(`Follow ${f}->${t}: ${error.message}`)
+    }
+  }
+  console.log('Mutual follows OK')
+
+  const { data: restaurants, error: rError } = await users.A.client
+    .from('restaurants')
+    .select('id, name, branch_name')
+  if (rError) throw new Error(`Load restaurants: ${rError.message}`)
+
+  const tmpDir = mkdtempSync(join(tmpdir(), 'bite-demo-'))
+  let created = 0
+  let skipped = 0
+  try {
+    // Oldest first, so the last entry in posts.json is the newest post in the feed.
+    for (const [i, p] of posts.entries()) {
+      const tag = `#${i + 1} ${p.photo}`
+      const author = users[p.account]
+      if (!author) throw new Error(`${tag}: account must be A, B or C`)
+
+      const place = restaurants.find(
+        (r) => r.name === p.restaurant && (!p.branch || r.branch_name === p.branch),
+      )
+      if (!place) throw new Error(`${tag}: restaurant "${p.restaurant}" not found`)
+
+      // Deterministic path = re-running skips posts that already exist.
+      const path = `${author.id}/demo-${basename(p.photo, extname(p.photo))}.jpg`
+      const { data: existing } = await author.client.from('posts').select('id').eq('image_path', path)
+      let postId = existing?.[0]?.id
+
+      if (postId) {
+        skipped++
+      } else {
+        const file = join(PHOTO_DIR, p.photo)
+        if (!existsSync(file)) throw new Error(`${tag}: photo not found in ${PHOTO_DIR}/`)
+        const bytes = preparePhoto(file, tmpDir)
+
+        // A file left over from an earlier failed run: replace it.
+        await author.client.storage.from(BUCKET).remove([path])
+        const { error: upError } = await author.client.storage
+          .from(BUCKET)
+          .upload(path, bytes, { contentType: 'image/jpeg', upsert: false, cacheControl: '600' })
+        if (upError) throw new Error(`${tag}: upload failed: ${upError.message}`)
+
+        const { data, error } = await author.client
+          .from('posts')
+          .insert({
+            user_id: author.id,
+            restaurant_id: place.id,
+            image_path: path,
+            caption: p.caption?.trim() || null,
+            order_tip: p.order_tip?.trim() || null,
+            badge: p.badge ?? null,
+            rating: p.rating ?? null,
+            audience: p.audience ?? 'public',
+          })
+          .select('id')
+          .single()
+        if (error || !data) {
+          await author.client.storage.from(BUCKET).remove([path])
+          throw new Error(`${tag}: post insert failed: ${error?.message}`)
+        }
+        postId = data.id
+        created++
+
+        // Comments only on new posts, so re-running does not repeat them.
+        for (const c of p.comments ?? []) {
+          const by = users[c.by]
+          const { error: cError } = await by.client
+            .from('comments')
+            .insert({ post_id: postId, user_id: by.id, content: c.text })
+          if (cError) throw new Error(`${tag}: comment by ${c.by}: ${cError.message}`)
+        }
+      }
+
+      for (const l of p.likes ?? []) {
+        const by = users[l]
+        const { error } = await by.client.from('likes').insert({ post_id: postId, user_id: by.id })
+        if (error && error.code !== DUPLICATE) throw new Error(`${tag}: like by ${l}: ${error.message}`)
+      }
+      console.log(`${existing?.[0] ? 'skip' : 'post'}  ${tag} -> ${p.restaurant} (${p.account})`)
+    }
+  } finally {
+    rmSync(tmpDir, { recursive: true, force: true })
+  }
+  console.log(`\nDone: ${created} new posts, ${skipped} already existed.`)
+}
+
+main().catch((e) => {
+  console.error(`\nError: ${e.message}`)
+  process.exit(1)
+})

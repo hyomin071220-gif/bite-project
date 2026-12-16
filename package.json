@@ -8,7 +8,8 @@
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "test:security": "node --env-file=.env.local --env-file-if-exists=.env.test.local scripts/security-check.mjs",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "seed:demo": "node --env-file=.env.local --env-file-if-exists=.env.demo.local scripts/seed-demo.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
