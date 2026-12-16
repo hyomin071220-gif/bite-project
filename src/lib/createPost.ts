@@ -44,7 +44,13 @@ export async function publishPost(
   onStep('uploading')
   const { error: uploadError } = await supabase.storage
     .from(POST_PHOTO_BUCKET)
-    .upload(path, post.image, { contentType: 'image/jpeg', upsert: false })
+    .upload(path, post.image, {
+      contentType: 'image/jpeg',
+      upsert: false,
+      // CDN keeps a copy per viewer for this long; match the signed URL lifetime (10 min)
+      // so someone who unfollows loses access to a photo they already opened just as fast.
+      cacheControl: '600',
+    })
   if (uploadError) throw uploadError
 
   onStep('saving')
