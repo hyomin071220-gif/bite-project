@@ -15,7 +15,7 @@ React + Vite + TypeScript + Tailwind CSS + Lucide icons · Supabase (Auth, Postg
 - **P1 (should have): 6 / 6 done**
 - **P2 (if time is left): 2 / 4 done** (add place by pin, dark mode)
 - **Security checklist: 30 / 30 checks passed** (run against the API, 2026-12-17)
-- **Demo data: seeded** (3 demo accounts, 9 posts from own photos)
+- **Demo data: seeded** (3 demo accounts, 24 posts from own photos, spread over 2026-11-01 to 12-16)
 
 ## Done
 
@@ -93,11 +93,12 @@ Seed: `supabase/seed/restaurants.sql`
 
 ## Demo data
 - 3 demo accounts with mutual follows: `minji_eats`, `jun_bites`, `sora_foodie` (passwords kept locally in `.env.demo.local`, not in Git).
-- 9 posts from my own photos, spread over the 3 accounts and matched to seeded restaurants, plus 14 likes and 5 comments. One post is followers-only.
+- 24 posts from my own photos (8 per account), matched to seeded restaurants by food type, with likes and 10 comments. Two posts are followers-only.
+- Posts are dated every 2-3 days from 2026-11-01 to 2026-12-16, so the feed and Memories calendar show steady use. Clients cannot set `created_at`, so `npm run seed:demo` generates `supabase/seed/demo_dates.sql`, which is run once in the Supabase SQL editor (touches only demo posts and their comments, likes and first visits).
+- Photos are rotated upright, cropped, resized and stripped of all metadata (EXIF, GPS) before upload.
 - Created with `npm run seed:demo` (`scripts/seed-demo.mjs`): uses only the anon key and signs in as each account, so all writes go through RLS. Safe to run again (no duplicates).
 
 ## Remaining work
-- Optional: more demo posts (target was ~15).
 - Not planned before the deadline: P2 #14 (photo thumbnails on map markers) and #16 (followers-visible collections).
 
 ## How to run
