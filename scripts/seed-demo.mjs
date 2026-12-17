@@ -13,8 +13,9 @@
 //    demo-photos/posts.json (copy scripts/demo-posts.example.json).
 // 3. npm run seed:demo
 //
-// Photos are center-cropped to 3:4 (portrait) or 4:3 (landscape) and resized to JPEG with
-// macOS `sips` (built in, no extra package), like the in-app compression.
+// Photos are rotated upright, center-cropped to 3:4 (portrait) or 4:3 (landscape), resized to
+// JPEG with macOS `sips` (built in, no extra package) and stripped of all metadata (EXIF, GPS
+// location), like the in-app compression.
 
 import { createClient } from '@supabase/supabase-js'
 import { readFileSync, existsSync, mkdtempSync, rmSync } from 'node:fs'
@@ -56,9 +57,64 @@ async function signIn(label) {
   return { client, id: data.user.id }
 }
 
-// Center-crop to 3:4 or 4:3 and resize to a JPEG in tmpDir. Returns the JPEG bytes.
+// Drop every APP1..APP15 segment (EXIF incl. GPS location, XMP, ...) from a JPEG, like the
+// in-app canvas compression does. sips already wrote the pixels upright, so the EXIF
+// orientation tag must go too, or browsers would rotate the photo a second time.
+function stripMetadata(jpeg) {
+  if (jpeg[0] !== 0xff || jpeg[1] !== 0xd8) throw new Error('Not a JPEG')
+  const parts = [jpeg.subarray(0, 2)]
+  let i = 2
+  while (i < jpeg.length) {
+    if (jpeg[i] !== 0xff) throw new Error('Unexpected JPEG structure')
+    const marker = jpeg[i + 1]
+    if (marker === 0xda) {
+      parts.push(jpeg.subarray(i)) // start of scan: image data until the end
+      break
+    }
+    const len = jpeg.readUInt16BE(i + 2)
+    if (marker < 0xe1 || marker > 0xef) parts.push(jpeg.subarray(i, i + 2 + len))
+    i += 2 + len
+  }
+  return Buffer.concat(parts)
+}
+
+// EXIF orientation (1-8) of a JPEG, or 1 if there is none. iPhone photos store the pixels
+// sideways plus this tag, and sips cannot read it, so parse the EXIF block directly.
+function exifOrientation(jpeg) {
+  let i = 2
+  while (i + 4 < jpeg.length && jpeg[i] === 0xff && jpeg[i + 1] !== 0xda) {
+    const len = jpeg.readUInt16BE(i + 2)
+    if (jpeg[i + 1] === 0xe1 && jpeg.toString('latin1', i + 4, i + 10) === 'Exif\0\0') {
+      const t = i + 10 // TIFF header
+      const le = jpeg.toString('latin1', t, t + 2) === 'II'
+      const u16 = (o) => (le ? jpeg.readUInt16LE(o) : jpeg.readUInt16BE(o))
+      const u32 = (o) => (le ? jpeg.readUInt32LE(o) : jpeg.readUInt32BE(o))
+      const ifd = t + u32(t + 4)
+      for (let n = 0; n < u16(ifd); n++) {
+        const e = ifd + 2 + n * 12
+        if (u16(e) === 0x0112) return u16(e + 8)
+      }
+      return 1
+    }
+    i += 2 + len
+  }
+  return 1
+}
+
+function sips(args) {
+  return execFileSync('sips', args, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'ignore'] })
+}
+
+// Rotate upright, center-crop to 3:4 or 4:3, resize, and drop all metadata.
+// Separate sips passes, because in one pass sips resizes before it crops.
 function preparePhoto(file, tmpDir) {
-  const info = execFileSync('sips', ['-g', 'pixelWidth', '-g', 'pixelHeight', file], { encoding: 'utf8' })
+  const out = join(tmpDir, `${basename(file, extname(file))}.jpg`)
+  sips(['-s', 'format', 'jpeg', '-s', 'formatOptions', '100', file, '--out', out])
+
+  const degrees = { 3: 180, 6: 90, 8: 270 }[exifOrientation(readFileSync(out))]
+  if (degrees) sips(['-r', String(degrees), out])
+
+  const info = sips(['-g', 'pixelWidth', '-g', 'pixelHeight', out])
   const w = Number(/pixelWidth: (\d+)/.exec(info)?.[1])
   const h = Number(/pixelHeight: (\d+)/.exec(info)?.[1])
   if (!w || !h) throw new Error(`Cannot read image size of ${file}`)
@@ -67,14 +123,10 @@ function preparePhoto(file, tmpDir) {
   let ch = h
   if (w / h > ratio) cw = Math.round(h * ratio)
   else ch = Math.round(w / ratio)
-  const out = join(tmpDir, `${basename(file, extname(file))}.jpg`)
-  execFileSync('sips', [
-    '-s', 'format', 'jpeg', '-s', 'formatOptions', '80',
-    '--cropToHeightWidth', String(ch), String(cw),
-    '-Z', String(MAX_EDGE),
-    file, '--out', out,
-  ], { stdio: 'ignore' })
-  const bytes = readFileSync(out)
+  sips(['--cropToHeightWidth', String(ch), String(cw), out])
+  sips(['-Z', String(MAX_EDGE), '-s', 'formatOptions', '80', out])
+
+  const bytes = stripMetadata(readFileSync(out))
   if (bytes.length > MAX_BYTES) throw new Error(`${file} is still larger than 5 MB after resizing`)
   return bytes
 }

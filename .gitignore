@@ -17,3 +17,4 @@ dist-ssr
 
 # Demo photos (personal photos, not committed)
 demo-photos/
+.vercel
